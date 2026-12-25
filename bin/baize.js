@@ -16,7 +16,7 @@ function signer() {
   if (process.env.BAIZE_TOKEN_CONFIG) return tokenSigner(read(process.env.BAIZE_TOKEN_CONFIG))
   return unlock(required('BAIZE_VAULT'), required('BAIZE_PASSPHRASE'))
 }
-const help = `B.A.I.Z.E. 0.1.0-alpha.1 | Boundary-Aware Interaction Zone for Entities
+const help = `B.A.I.Z.E. 0.1.0-alpha.2 | Boundary-Aware Interaction Zone for Entities
   baize demo                           offline synthetic scenario
   baize keygen PROFILE.json            create an encrypted BAIZE_VAULT
   baize whoami                         public signing key only

@@ -1,4 +1,4 @@
-# B.A.I.Z.E. · 白泽
+# B.A.I.Z.E.
 
 **B**oundary-**A**ware **I**nteraction **Z**one for **E**ntities
 
@@ -8,20 +8,21 @@
 
 [![CI](https://github.com/kforris/baize/actions/workflows/ci.yml/badge.svg)](https://github.com/kforris/baize/actions/workflows/ci.yml)
 
-An agent proposes a change. A reviewer signs it. The reviewer loses access before the change runs. **Should the old approval still work?** In baize it fails at commit time. The team can see what happened and who still owes a response.
+B.A.I.Z.E. gives people and AI agents a shared task board on one machine. An agent can claim a task and submit work through MCP. A reviewer signs the proposal, and an operator commits it. If the reviewer loses access before commit, the board rejects the change and keeps the signed record.
 
-B.A.I.Z.E. is a headless, offline-first collaboration library for people and their agents. It implements a small part of *Boundary Is the Answer*. Each participant brings a personal scope. The workspace offers a grant. Their intersection determines the shared tasks and actions the participant sees.
+The board applies two rules from *Boundary Is the Answer*. Members see only the tasks and actions that both their personal scope and the workspace grant allow. Accepting a delivery leaves any follow-up with its current owner until another person agrees to take it on or the owner settles it.
 
 ## Run a complete handoff
 
-Use Node.js 22.16+ or 24. The [release archive](https://github.com/kforris/baize/releases/download/v0.1.0-alpha.1/baize-0.1.0-alpha.1.tgz) includes runtime dependencies. Verify it against the release checksums and extract it into an empty directory.
+Use Node.js 22.16 or later in the 22.x series, or Node.js 24. The [release archive](https://github.com/kforris/baize/releases/download/v0.1.0-alpha.2/baize-0.1.0-alpha.2.tgz) includes runtime dependencies. Verify it against the release checksums and extract it into an empty directory.
 
 ```sh
-tar -xzf baize-0.1.0-alpha.1.tgz
+tar -xzf baize-0.1.0-alpha.2.tgz
 node package/bin/baize.js demo
+node package/examples/quickstart.js
 ```
 
-Or run from source.
+To run from source, install the dependencies in a fresh checkout.
 
 ```sh
 git clone https://github.com/kforris/baize.git
@@ -43,7 +44,11 @@ The demo uses three new signing keys and an in-memory board. It makes no network
 | New owner confirms the transfer | accepted | 42 | Open |
 | Owner records follow-up evidence | accepted | 42 | Settled |
 
+Watch the dial and the follow-up separately. Approval leaves the dial at 40. Only the operator moves it to 42. The receipt can say `accepted` while the follow-up is still open.
+
 ## Bring your own interface
+
+Run this example as an ES module in the repository root. The board returns the actions available to the owner.
 
 ```js
 import { createBoard, identity } from './index.js'
@@ -60,14 +65,14 @@ try {
 }
 ```
 
-- **Personal boundary** — encrypted local signing vault, skill and disclosure limits, expiring invitations, narrowing and revocation. Personal notes stay out of the board.
-- **Workspace boundary** — open or directed tasks, dependency checks, candidate matching, independent review, separate acceptance and explicit obligation transfer. An accepted case can suggest a method digest. An independent owner must adopt it before later tasks inherit it.
-- **Local rendering** — [UI schema](schemas/ui.schema.json), [agent skill](skills/baize/SKILL.md) and three stdio MCP tools. Render permitted cards in your own client. Every submitted action is checked again.
-- **Evidence** — SQLite event log with Ed25519 signatures, chained digests and signed Merkle checkpoints. Partner mode can export a root for a separate anchoring service. No ledger is published automatically.
+- **Personal access** — Members keep their signing keys in encrypted local vaults. They can limit which skills and data they share. Invitations expire, and grants can be narrowed or revoked. Personal notes stay off the board.
+- **Task assignment** — Open a task to eligible members or direct it to one person. The board checks dependencies and matches candidates. An independent owner must adopt a method from an accepted case before later tasks can inherit it.
+- **Client access** — Render the permitted cards with the [UI schema](schemas/ui.schema.json). The [agent skill](skills/baize/SKILL.md) uses three stdio MCP tools, `baize_view`, `baize_claim` and `baize_deliver`. The board checks each action again on submission.
+- **Evidence** — The board records events in SQLite with Ed25519 signatures, chained digests and signed Merkle checkpoints. Partner mode can export a root for a separate anchoring service. No ledger is published automatically.
 
 ## Scope of this alpha
 
-One trusted host owns the database. Keep agents behind the scoped MCP process and isolate their OS access. The industrial example runs a dimensionless simulator only. No PLC, network federation, real identity verification, legal certification, blockchain submission or hardware qualification is included. Read the [deployment limits](SECURITY.md) before experimenting with real data.
+One trusted host owns the database. Keep agents behind the scoped MCP process and isolate their OS access. The industrial example changes a simulated dial with no physical units. No PLC, network federation, real identity verification, legal certification, blockchain submission or hardware qualification is included. Read the [deployment limits](SECURITY.md) before experimenting with real data.
 
 The original G20 `packet`, `reply` and `accept` exports remain available. They check a checklist exchange and confer no execution rights. [Boron Context](https://github.com/kforris/boron-context) can keep private project memory separately. It is optional.
 
