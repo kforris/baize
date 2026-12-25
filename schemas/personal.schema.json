@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "skills": {
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$"
+      }
+    },
+    "actions": {
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "claim",
+          "deliver",
+          "review",
+          "simulate",
+          "accept",
+          "own",
+          "suggest"
+        ]
+      }
+    },
+    "share": {
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "digest",
+          "simulation"
+        ]
+      }
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "human",
+        "agent"
+      ]
+    },
+    "localNotes": {
+      "type": "string",
+      "maxLength": 2048
+    }
+  },
+  "required": [
+    "skills",
+    "actions",
+    "share",
+    "role"
+  ],
+  "additionalProperties": false
+}

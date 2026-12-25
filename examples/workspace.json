@@ -1,0 +1,28 @@
+{
+  "goal": "Check a proposed change on a training simulator",
+  "mode": "internal",
+  "skills": [
+    "inspection",
+    "reporting"
+  ],
+  "actions": [
+    "claim",
+    "deliver",
+    "review",
+    "simulate",
+    "accept",
+    "own",
+    "suggest"
+  ],
+  "share": [
+    "digest",
+    "simulation"
+  ],
+  "gateMs": 300000,
+  "simulator": {
+    "initial": 40,
+    "min": 20,
+    "max": 60,
+    "maxStep": 5
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "role": "human",
+  "skills": [
+    "inspection",
+    "reporting"
+  ],
+  "actions": [
+    "claim",
+    "deliver",
+    "review",
+    "simulate",
+    "accept",
+    "own",
+    "suggest"
+  ],
+  "share": [
+    "digest",
+    "simulation"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "role": "agent",
+  "skills": [
+    "inspection"
+  ],
+  "actions": [
+    "claim",
+    "deliver",
+    "suggest"
+  ],
+  "share": [
+    "digest",
+    "simulation"
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "goal": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "internal",
+        "partner"
+      ]
+    },
+    "skills": {
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$"
+      }
+    },
+    "actions": {
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "claim",
+          "deliver",
+          "review",
+          "simulate",
+          "accept",
+          "own",
+          "suggest"
+        ]
+      }
+    },
+    "share": {
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "digest",
+          "simulation"
+        ]
+      }
+    },
+    "gateMs": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 3600000
+    },
+    "simulator": {
+      "type": "object",
+      "properties": {
+        "initial": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "maxStep": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "initial",
+        "min",
+        "max",
+        "maxStep"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "goal",
+    "mode",
+    "skills",
+    "actions",
+    "share",
+    "gateMs",
+    "simulator"
+  ],
+  "additionalProperties": false
+}

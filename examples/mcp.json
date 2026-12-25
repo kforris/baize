@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "baize": {
+      "command": "node",
+      "args": ["/absolute/path/to/baize/bin/baize.js", "mcp"],
+      "env": {
+        "BAIZE_DB": "/local/workspace.db",
+        "BAIZE_WORKSPACE": "replace-with-independent-workspace-pin",
+        "BAIZE_VAULT": "/local/agent.vault"
+      }
+    }
+  }
+}

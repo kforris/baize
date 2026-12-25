@@ -1,0 +1,45 @@
+{
+  "name": "baize",
+  "version": "0.1.0-alpha.1",
+  "license": "MIT",
+  "repository": "github:kforris/baize",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "bin": {
+    "baize": "./bin/baize.js"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "bin",
+    "schemas",
+    "skills",
+    "examples",
+    "docs",
+    "README.zh-CN.md",
+    "SECURITY.md"
+  ],
+  "description": "B.A.I.Z.E. — Boundary-Aware Interaction Zone for Entities（面向多实体的边界感知交互区）",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./mcp": "./src/mcp.js",
+    "./schemas": "./src/schema.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  },
+  "bundleDependencies": [
+    "@modelcontextprotocol/sdk",
+    "zod"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "demo": "node bin/baize.js demo",
+    "schemas": "node scripts/schemas.js",
+    "check": "node scripts/schemas.js --check && node --test && node bin/baize.js demo"
+  }
+}

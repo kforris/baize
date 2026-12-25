@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+coverage/
+*.log
+.baize/
+*.vault
+*.pem
+*.db*
+*.tgz
+*.key
+events/
+.npm-cache/
