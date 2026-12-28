@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { createBoard, openBoard } from '../board.js'
 import { createVault, hash, nonce, sha256, unlock } from '../identity.js'
+import { openAccounts } from './accounts.js'
 import { digest } from '../schema.js'
 
 const day = 86400000
@@ -49,6 +50,11 @@ const inputs = {
   accept: obj({ id: digest, receipt: digest }),
   connect: obj({ id: digest, turn: digest }),
   disconnect: obj({ id: digest, generation: digest }),
+  comment: obj({ id: digest, text: field(2000) }),
+  inviteReader: obj({ id: digest }),
+  cancelReader: obj({ id: digest }),
+  removeReader: obj({ id: digest, member: digest }),
+  'agent/draft': obj({ id: digest, turn: digest, text: report }),
   'agent/view': obj({ id: digest }),
   'agent/claim': obj({ id: digest, turn: digest }),
   'agent/deliver': obj({ id: digest, claim: digest, text: report })
@@ -79,6 +85,7 @@ export function openStore(root) {
     'CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT;' +
       'CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT'
   )
+  const accounts = openAccounts(db, Problem)
   const cache = new Map()
   const invitation = (r) =>
     createHmac('sha256', secret)
@@ -181,18 +188,96 @@ export function openStore(root) {
     return { card, turn, versions }
   }
 
-  function handle(action, body, token) {
+  const readerLink = (r) =>
+    createHmac('sha256', secret)
+      .update('reader/' + r.id + '/' + r.readerSlot)
+      .digest('hex')
+  const validReader = (r) => r.readerSlot && r.readerUntil > Date.now()
+  const memberRole = (r, id) =>
+    ['owner', 'worker'].find((k) => r.members[k] === id) ||
+    (Object.hasOwn(r.readers, id) ? 'reader' : null)
+  function key(user) {
+    return createHmac('sha256', secret)
+      .update('account/' + user.id)
+      .digest('hex')
+  }
+
+  // The public, single-browser API cannot supply an account or mint its capabilities.
+  function team(action, body, user) {
+    if (action === 'preview') return handle('preview', body, null, {})
+    requireAccess(user && !action.startsWith('agent/'))
+    const token = key(user)
+    if (action === 'list') {
+      const rooms = [],
+        discover = []
+      for (const { data } of db.prepare('SELECT data FROM rooms ORDER BY rowid DESC').all()) {
+        const r = JSON.parse(data)
+        if (!r.members) continue
+        const role = memberRole(r, user.id)
+        if (role) {
+          const v = handle('view', { id: r.id }, token, user)
+          rooms.push({
+            id: r.id,
+            role,
+            names: r.names,
+            terms: r.terms,
+            theme: r.theme,
+            listed: r.listed,
+            state: v.state,
+            active: !!v.invite,
+            due: v.due,
+            expires: v.expires,
+            connected: !!v.connection,
+            count: v.versions?.length,
+            accepted: v.versions?.at(-1)?.accepted,
+            agent: v.versions?.at(-1)?.agent,
+            activity: [
+              ...(r.comments || []).map((c) => c.at),
+              ...(v.versions || []).flatMap((x) => [x.at, x.accepted]).filter(Boolean)
+            ].filter((at) => at > Date.now() - 28 * day)
+          })
+        } else if (r.listed && r.slot && r.expires > Date.now()) {
+          discover.push({
+            id: r.id,
+            terms: r.terms,
+            names: r.names,
+            theme: r.theme,
+            role: other(r.creator),
+            expires: r.expires,
+            invite: invitation(r)
+          })
+        }
+      }
+      return { rooms, discover }
+    }
+    if (action === 'create' || action === 'join') body = { ...body, name: user.name }
+    return handle(action, body, token, user)
+  }
+  function handle(action, body, token, user = null) {
     if (!Object.hasOwn(inputs, action)) throw new Problem('找不到这个操作。', 404)
-    const input = inputs[action].safeParse(body)
+    let schema = inputs[action]
+    if (user && action === 'create')
+      schema = schema.extend({
+        listed: z.boolean().default(false),
+        theme: z.int().min(0).max(2).default(0)
+      })
+    if (user && action === 'connect')
+      schema = schema.extend({
+        hours: z.union([z.literal(2), z.literal(8), z.literal(24)]).default(2),
+        mode: z.enum(['read', 'draft', 'deliver']).default('draft'),
+        label: name.default('Agent')
+      })
+    const input = schema.safeParse(body)
     if (!input.success) throw new Problem('请检查必填项和文字长度。', 400)
     const p = input.data
     if (action !== 'preview') requireAccess(digest.safeParse(token).success)
     const session = token && sha256(token)
     if (action === 'create') {
-      const { role, name, ...terms } = p
+      const { role, name, theme, listed, ...terms } = p
       const r = {
         id: nonce(),
         creator: role,
+        ...(user ? { members: { [role]: user.id }, readers: {}, comments: [], theme, listed } : {}),
         names: { [role]: name },
         keys: { [role]: session },
         slot: nonce(),
@@ -205,10 +290,29 @@ export function openStore(root) {
     const row = db.prepare('SELECT data FROM rooms WHERE id=?').get(p.id)
     requireAccess(row)
     const r = JSON.parse(row.data)
+    const isAgent = action.startsWith('agent/')
+    if (!isAgent) requireAccess(!!r.members === !!user)
     if (action === 'preview' || action === 'join') {
+      if (user && validReader(r) && readerLink(r) === p.invite) {
+        if (action === 'preview')
+          return {
+            terms: r.terms,
+            role: 'reader',
+            names: r.names,
+            theme: r.theme,
+            expires: r.readerUntil
+          }
+        requireAccess(!memberRole(r, user.id))
+        r.readers[user.id] = user.name
+        r.readerSlot = null
+        save(r)
+        return { id: r.id, role: 'reader' }
+      }
       requireAccess(r.slot && r.expires > Date.now() && invitation(r) === p.invite)
       const role = other(r.creator)
-      if (action === 'preview') return { terms: r.terms, role, names: r.names, expires: r.expires }
+      if (action === 'preview')
+        return { terms: r.terms, role, names: r.names, expires: r.expires, theme: r.theme }
+      if (user) r.members[role] = user.id
       requireAccess(session !== r.keys[r.creator])
       r.keys[role] = session
       r.names[role] = p.name
@@ -216,11 +320,20 @@ export function openStore(root) {
       start(r)
       return { id: r.id, role }
     }
-    const isAgent = action.startsWith('agent/')
-    const role = isAgent ? 'agent' : ['worker', 'owner'].find((k) => r.keys[k] === session)
+    const role = isAgent
+      ? 'agent'
+      : user
+        ? memberRole(r, user.id)
+        : ['worker', 'owner'].find((k) => r.keys[k] === session)
     if (isAgent) requireAccess(r.agent?.key === session && r.agent.until > Date.now())
     requireAccess(role)
-    const info = { id: r.id, terms: r.terms, names: r.names, role }
+    const info = {
+      id: r.id,
+      terms: r.terms,
+      names: r.names,
+      role,
+      ...(user ? { theme: r.theme, listed: r.listed } : {})
+    }
     if (!r.pin) {
       requireAccess(role === r.creator)
       if (action === 'rotate') {
@@ -239,13 +352,14 @@ export function openStore(root) {
     try {
       const owner = signer(r, 'owner')
       const agent = signer(r, 'agent')
-      const actor = signer(r, role)
+      const actor = role === 'reader' ? null : signer(r, role)
       let { card, versions, turn } = inspect(r, board, owner, agent)
       const claimed = card.state === 'claimed' && card.worker === agent.key
       function removeAgent() {
         if (claimed) board.act(owner, { type: 'reopen', task, reason: 'disconnected' })
         board.act(owner, { type: 'revoke', key: agent.key })
         r.agent = null
+        delete r.draft
         save(r)
       }
       if (r.agent && r.agent.until <= Date.now() && !isAgent) {
@@ -264,8 +378,17 @@ export function openStore(root) {
             state: view.state,
             claim: view.claim,
             feedback: versions.at(-1)?.feedback,
+            ...(r.members ? { mode: r.agent.mode } : {}),
             executionAuthorized: false
           }
+        if (action === 'agent/draft') {
+          requireAccess(r.agent.mode === 'draft')
+          current(card.state === 'open' && turn === p.turn)
+          r.draft = { text: p.text, at: Date.now() }
+          save(r)
+          return { saved: true, executionAuthorized: false }
+        }
+        requireAccess(!r.members || r.agent.mode === 'deliver')
         if (action === 'agent/claim') {
           current(turn === p.turn)
           if (view.claim) return { claim: view.claim }
@@ -282,9 +405,23 @@ export function openStore(root) {
         return { receipt: result.id, executionAuthorized: false }
       }
       if (action === 'view') {
-        const connection = r.agent && { until: r.agent.until, generation: r.agent.generation }
+        const connection = r.agent && {
+          until: r.agent.until,
+          generation: r.agent.generation,
+          ...(user ? { mode: r.agent.mode, label: r.agent.label } : {})
+        }
         return {
           ...info,
+          ...(user
+            ? {
+                comments: r.comments,
+                readers: Object.entries(r.readers).map(([id, name]) => ({ id, name })),
+                ...(role === 'worker' && r.draft ? { draft: r.draft } : {}),
+                ...(role === 'owner' && validReader(r)
+                  ? { readerInvite: readerLink(r), readerUntil: r.readerUntil }
+                  : {})
+              }
+            : {}),
           state: card.state,
           due: r.due,
           turn,
@@ -294,13 +431,41 @@ export function openStore(root) {
           workspace: r.pin
         }
       }
+      if (action === 'comment') {
+        requireAccess(user)
+        current(card.state !== 'accepted')
+        r.comments.push({ author: user.name, role, text: p.text, at: Date.now() })
+        save(r)
+        return { ok: true }
+      }
+      if (['inviteReader', 'cancelReader', 'removeReader'].includes(action)) {
+        requireAccess(user && role === 'owner')
+        if (action === 'removeReader') {
+          current(Object.hasOwn(r.readers, p.member))
+          delete r.readers[p.member]
+        }
+        r.readerSlot = null
+        if (action === 'inviteReader') {
+          current(card.state !== 'accepted')
+          r.readerSlot = nonce()
+          r.readerUntil = Date.now() + day
+        }
+        save(r)
+        return { ok: true }
+      }
+      requireAccess(role !== 'reader')
       if (action === 'connect') {
         requireAccess(role === 'worker' && r.terms.allowAgent)
         current(!r.agent && card.state === 'open' && p.turn === turn)
         const key = nonce()
-        const until = Date.now() + day
+        const until = Date.now() + (p.hours || 24) * 3600000
         enroll(board, owner, agent, until)
-        r.agent = { key: sha256(key), generation: nonce(), until }
+        r.agent = {
+          key: sha256(key),
+          generation: nonce(),
+          until,
+          ...(user ? { mode: p.mode, label: p.label } : {})
+        }
         save(r)
         return { key, until }
       }
@@ -310,7 +475,9 @@ export function openStore(root) {
         removeAgent()
       } else if (action === 'submit') {
         requireAccess(role === 'worker')
-        current(turn === p.turn && !r.agent)
+        current(turn === p.turn && card.state !== 'delivered' && card.state !== 'accepted')
+        if (user && r.agent && r.agent.mode !== 'deliver') removeAgent()
+        current(!r.agent)
         const view = mine()
         const claim =
           view.claim ||
@@ -321,6 +488,10 @@ export function openStore(root) {
         requireAccess(role === 'owner')
         current(card.state === 'delivered' && versions.at(-1)?.receipt === p.receipt)
         if (r.agent) removeAgent()
+        if (action === 'accept' && user) {
+          r.readerSlot = null
+          save(r)
+        }
         board.act(owner, {
           type: action,
           task,
@@ -335,6 +506,8 @@ export function openStore(root) {
   }
   return {
     handle,
+    team,
+    accounts,
     close: () => {
       cache.clear()
       db.close()

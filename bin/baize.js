@@ -16,7 +16,7 @@ function signer() {
   if (process.env.BAIZE_TOKEN_CONFIG) return tokenSigner(read(process.env.BAIZE_TOKEN_CONFIG))
   return unlock(required('BAIZE_VAULT'), required('BAIZE_PASSPHRASE'))
 }
-const help = `B.A.I.Z.E. 0.1.0-alpha.3 | Boundary-Aware Interaction Zone for Entities
+const help = `B.A.I.Z.E. 0.1.0-alpha.4 | Boundary-Aware Interaction Zone for Entities
   baize web                            open a local workspace service
   baize connect                        stdio bridge for one workspace
   baize demo                           offline synthetic scenario

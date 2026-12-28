@@ -23,7 +23,7 @@ async function main() {
     page.on('console', (e) => {
       if (e.type() === 'error') errors.push(e.text())
     })
-    await page.goto(base)
+    await page.goto(base + 'legacy')
     return page
   }
   const click = (p, a) => p.locator('[data-do="' + a + '"]').click()

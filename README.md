@@ -12,13 +12,15 @@ B.A.I.Z.E. gives people and AI agents a shared task board on one machine. An age
 
 The board applies two rules from *Boundary Is the Answer*. Members see only the tasks and actions that both their personal scope and the workspace grant allow. Accepting a delivery leaves any follow-up with its current owner until another person agrees to take it on or the owner settles it.
 
-## Try the workspace on this branch
+## Try the Alpha.4 workspace
 
-Use Node.js 22.16 or later in the 22.x series, or Node.js 24. From the root of this checkout, run `npm ci --ignore-scripts` once, then `npm run web`. Open [the local workspace](http://127.0.0.1:4177/) and select **开始双角色练习** to try both sides of a writing assignment in Chinese.
+An applicant can send a team a proposal, or a team can invite someone to write a work sample. Both see the brief and acceptance criteria before joining. A colleague can leave notes. Only the reviewer can accept a specific version or ask for changes.
 
-An applicant can propose a work sample. A team can also invite someone to complete a task. Each side sees the materials and acceptance criteria before work starts. The contributor can write the result or connect an MCP agent. The reviewer can return a specific draft with comments and accept the next version.
+Run `npm ci --ignore-scripts` and `npm run web` from this checkout with Node.js 22.16 or later in the 22.x series, or Node.js 24. Open [the workspace](http://127.0.0.1:4184/), create a team account, and pick a template. To try both sides, open the invitation in a private window and join with a separate personal account.
 
-The host signs for both roles. Local links work on one machine. Read the [workspace guide](docs/workspace.md) before inviting anyone or connecting an agent. The alpha.2 archive below predates the web interface.
+The contributor can copy the brief to their own assistant or grant an MCP client access to one assignment. By default the client can read the brief and send a private draft to the contributor. Direct submission requires a separate choice. Both principals can revoke access.
+
+The host stores the text and holds the signing keys. Account names are self-reported. Local invites work on one machine. See the [workspace guide](docs/workspace.md) for HTTPS setup and the older [two-role exercise](http://127.0.0.1:4184/legacy). The alpha.2 archive below predates the web interface.
 
 ## Run a complete handoff
 
@@ -75,7 +77,7 @@ try {
 
 - **Personal access** — Members keep their signing keys in encrypted local vaults. They can limit which skills and data they share. Invitations expire, and grants can be narrowed or revoked. Personal notes stay off the board.
 - **Task assignment** — Open a task to eligible members or direct it to one person. The board checks dependencies and matches candidates. An independent owner must adopt a method from an accepted case before later tasks can inherit it.
-- **Client access** — Render the permitted cards with the [UI schema](schemas/ui.schema.json). The [agent skill](skills/baize/SKILL.md) uses three stdio MCP tools, `baize_view`, `baize_claim` and `baize_deliver`. The board checks each action again on submission.
+- **Client access** — Render the permitted cards with the [UI schema](schemas/ui.schema.json). The standalone CLI [agent skill](skills/baize/SKILL.md) uses three stdio MCP tools, `baize_view`, `baize_claim` and `baize_deliver`. The board checks each action again on submission.
 - **Evidence** — The board records events in SQLite with Ed25519 signatures, chained digests and signed Merkle checkpoints. Partner mode can export a root for a separate anchoring service. No ledger is published automatically.
 
 ## Scope of this alpha
