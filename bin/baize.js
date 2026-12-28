@@ -18,6 +18,7 @@ function signer() {
 }
 const help = `B.A.I.Z.E. 0.1.0-alpha.5 | Boundary-Aware Interaction Zone for Entities
   baize personal [show|template|export|import|check|web|mcp]  local rules without accounts
+  baize resident [once|run|pause|resume|status]  paired local draft worker
   baize web                            open a local workspace service
   baize connect                        stdio bridge for one workspace
   baize demo                           offline synthetic scenario
@@ -62,6 +63,8 @@ async function main() {
   const [verb, file, operation] = process.argv.slice(2)
   if (!verb || ['help', '--help', '-h'].includes(verb)) return help
   if (verb === 'demo') return demo()
+  if (verb === 'resident')
+    return (await import('../src/workspace/resident.js')).runResident(process.argv[3])
   if (verb === 'personal')
     return (await import('../src/personal/cli.js')).cli(process.argv.slice(3))
   if (verb === 'web') return (await import('../src/workspace/server.js')).start()

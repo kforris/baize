@@ -30,6 +30,7 @@
     "./personal": "./src/personal/core.js",
     "./adapter": "./src/personal/sources.js",
     "./workspace": "./src/workspace/sdk.js",
+    "./resident": "./src/workspace/resident.js",
     "./plugin": "./src/workspace/plugin.js"
   },
   "dependencies": {
