@@ -1,3 +1,4 @@
+import { exclusive } from './maintenance.js'
 import { DatabaseSync } from 'node:sqlite'
 import { createHmac } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -81,6 +82,7 @@ export function openStore(root) {
   const keyFile = join(root, 'host.key')
   if (!existsSync(keyFile)) writeFileSync(keyFile, nonce(), { flag: 'wx', mode: 0o600 })
   const secret = digest.parse(readFileSync(keyFile, 'utf8'))
+  const lock = exclusive(root)
   const db = new DatabaseSync(join(root, 'workspace.db'))
   db.exec(
     'CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT;' +
@@ -543,6 +545,7 @@ export function openStore(root) {
     close: () => {
       cache.clear()
       db.close()
+      lock.close()
     }
   }
 }

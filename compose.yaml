@@ -1,0 +1,22 @@
+services:
+  workspace:
+    image: baize:1.0.0-beta.1
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "${BAIZE_LISTEN_IP:-127.0.0.1}:${BAIZE_HOST_PORT:-4190}:4190"
+    environment:
+      BAIZE_ORIGIN: ${BAIZE_ORIGIN:?Set the public HTTPS origin}
+      BAIZE_CREATE_CODE: ${BAIZE_CREATE_CODE:?Set a private enrollment code}
+      BAIZE_BIND: 0.0.0.0
+      BAIZE_TLS_CERT: /tls/cert.pem
+      BAIZE_TLS_KEY: /tls/key.pem
+      BAIZE_HOME: /data/${BAIZE_DATASET:-workspace}
+    volumes:
+      - workspace:/data
+      - ./tls:/tls:ro
+volumes:
+  workspace: {}

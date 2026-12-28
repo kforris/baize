@@ -1,0 +1,12 @@
+*
+!bin
+!src
+!examples
+!index.js
+!package.json
+!package-lock.json
+**/*.db*
+**/*.key
+**/*.pem
+**/*.vault
+**/.env*
