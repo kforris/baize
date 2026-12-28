@@ -52,6 +52,9 @@ const inputs = {
   accept: obj({ id: digest, receipt: digest }),
   connect: obj({ id: digest, turn: digest }),
   disconnect: obj({ id: digest, generation: digest }),
+  proposeTransfer: obj({ id: digest, turn: digest, member: digest }),
+  confirmTransfer: obj({ id: digest, proposal: digest }),
+  cancelTransfer: obj({ id: digest, proposal: digest }),
   comment: obj({ id: digest, text: field(2000) }),
   inviteReader: obj({ id: digest }),
   cancelReader: obj({ id: digest }),
@@ -87,6 +90,9 @@ export function openStore(root) {
   db.exec(
     'CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT;' +
       'CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT'
+  )
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS external_jobs(user TEXT, job TEXT, room TEXT, fingerprint TEXT, PRIMARY KEY(user,job)) STRICT'
   )
   const accounts = openAccounts(db, Problem)
   const cache = new Map()
@@ -125,7 +131,10 @@ export function openStore(root) {
     return doc.text
   }
   function criterion(r) {
-    return 'c' + hash({ terms: r.terms, names: r.names, due: r.due, id: r.id }).slice(1)
+    return (
+      'c' +
+      hash({ terms: r.terms, names: r.originalNames ?? r.names, due: r.due, id: r.id }).slice(1)
+    )
   }
   function enroll(board, owner, member, expires) {
     const { invitation } = board.act(owner, {
@@ -212,6 +221,41 @@ export function openStore(root) {
     requireAccess(user && !action.startsWith('agent/'))
     if (hub.supports(action)) return hub.team(action, body, user)
     const token = key(user)
+    if (action === 'create' && body && Object.hasOwn(body, 'externalId')) {
+      const { externalId, ...spec } = body
+      if (
+        !z
+          .string()
+          .regex(/^[a-zA-Z0-9_.-]{1,128}$/)
+          .safeParse(externalId).success
+      )
+        throw new Problem('请使用稳定的外部编号。', 400)
+      const fingerprint = sha256(JSON.stringify(spec, Object.keys(spec).sort()))
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        const old = db
+          .prepare('SELECT * FROM external_jobs WHERE user=? AND job=?')
+          .get(user.id, externalId)
+        if (old) {
+          current(old.fingerprint === fingerprint)
+          const view = handle('view', { id: old.room }, token, user)
+          db.exec('COMMIT')
+          return { id: old.room, role: view.role }
+        }
+        const result = handle('create', { ...spec, name: user.name }, token, user)
+        db.prepare('INSERT INTO external_jobs VALUES(?,?,?,?)').run(
+          user.id,
+          externalId,
+          result.id,
+          fingerprint
+        )
+        db.exec('COMMIT')
+        return result
+      } catch (e) {
+        db.exec('ROLLBACK')
+        throw e
+      }
+    }
     if (action === 'list') {
       const rooms = [],
         discover = []
@@ -434,6 +478,9 @@ export function openStore(root) {
           ...(user
             ? {
                 comments: r.comments,
+                transfer:
+                  r.transfer?.turn === turn && card.state === 'open' ? r.transfer : undefined,
+                handovers: r.handovers ?? [],
                 readers: Object.entries(r.readers).map(([id, name]) => ({ id, name })),
                 ...(role === 'worker' && r.draft ? { draft: r.draft } : {}),
                 ...(role === 'owner' && validReader(r)
@@ -450,6 +497,50 @@ export function openStore(root) {
           workspace: r.pin
         }
       }
+      if (['proposeTransfer', 'confirmTransfer', 'cancelTransfer'].includes(action)) {
+        requireAccess(user)
+        current(card.state === 'open' && !r.agent && r.due > Date.now())
+        if (action === 'proposeTransfer') {
+          requireAccess(role === 'owner' && Object.hasOwn(r.readers, p.member))
+          current(turn === p.turn)
+          r.transfer = {
+            id: nonce(),
+            turn,
+            member: p.member,
+            name: r.readers[p.member],
+            released: false,
+            accepted: false
+          }
+        } else {
+          const x = r.transfer
+          current(x?.id === p.proposal && x.turn === turn && Object.hasOwn(r.readers, x.member))
+          requireAccess(
+            role === 'worker' ||
+              user.id === x.member ||
+              (action === 'cancelTransfer' && role === 'owner')
+          )
+          if (action === 'cancelTransfer') delete r.transfer
+          else {
+            if (role === 'worker') x.released = true
+            else x.accepted = true
+            if (x.released && x.accepted) {
+              const old = r.names.worker
+              r.originalNames ??= { ...r.names }
+              r.members.worker = x.member
+              r.keys.worker = sha256(key({ id: x.member }))
+              r.names.worker = x.name
+              delete r.readers[x.member]
+              delete r.transfer
+              delete r.draft
+              r.readerSlot = null
+              hub.supersede(r.id)
+              ;(r.handovers ??= []).push({ from: old, to: x.name, at: Date.now(), turn })
+            }
+          }
+        }
+        save(r)
+        return { ok: true }
+      }
       if (action === 'comment') {
         requireAccess(user)
         current(card.state !== 'accepted')
@@ -462,6 +553,7 @@ export function openStore(root) {
         if (action === 'removeReader') {
           current(Object.hasOwn(r.readers, p.member))
           delete r.readers[p.member]
+          if (r.transfer?.member === p.member) delete r.transfer
         }
         r.readerSlot = null
         if (action === 'inviteReader') {
@@ -491,6 +583,7 @@ export function openStore(root) {
         )
         current(until > Date.now())
         enroll(board, owner, agent, until)
+        delete r.transfer
         r.agent = {
           key: sha256(key),
           ...(grant ? { client: grant.client, request: grant.request } : {}),

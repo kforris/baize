@@ -520,8 +520,25 @@ function people() {
       t.readers
         .map(
           (m) =>
-            `<div class="row sp"><span>协作者　${esc(m.name)}</span>${admin ? btn('removeReader:' + m.id, '移除', 'btn mini') : ''}</div>`
+            `<div class="row sp"><span>协作者　${esc(m.name)}</span>${admin ? (t.state === 'open' && !t.connection && !t.transfer ? btn('proposeTransfer:' + m.id, '提名接手', 'btn mini') : '') + btn('removeReader:' + m.id, '移除', 'btn mini') : ''}</div>`
         )
+        .join('') +
+      (t.transfer
+        ? `<p class="note">拟由 ${esc(t.transfer.name)} 接手交付和剩余期限。两人都确认之前，原交付人继续负责。交接后，原交付人失去项目访问权。<br>原交付人${t.transfer.released ? '已确认' : '待确认'} · 接手人${t.transfer.accepted ? '已确认' : '待确认'}</p>` +
+          ((t.role === 'worker' && !t.transfer.released) ||
+          (user.id === t.transfer.member && !t.transfer.accepted)
+            ? btn(
+                'confirmTransfer:' + t.transfer.id,
+                t.role === 'worker' ? '确认移交' : '接受交付责任',
+                'btn dark'
+              )
+            : '') +
+          (admin || t.role === 'worker' || user.id === t.transfer.member
+            ? btn('cancelTransfer:' + t.transfer.id, '取消交接', 'btn')
+            : '')
+        : '') +
+      (t.handovers || [])
+        .map((h) => `<p class="dim">已交接　${esc(h.from)} → ${esc(h.to)}</p>`)
         .join('') +
       (admin && t.state !== 'accepted'
         ? `<div class="hr"></div><h3>邀请同事</h3><p class="dim sp">每条链接限一人加入。对方可以查看历史交付和笔记、参与讨论，不能交稿、授权或验收。</p>${shareLink(t, true)}`
@@ -1091,6 +1108,11 @@ async function act(action, el) {
       )
       return
     }
+    case 'proposeTransfer':
+      return save(a, { turn: room.turn, member: id })
+    case 'confirmTransfer':
+    case 'cancelTransfer':
+      return save(a, { proposal: id })
     case 'people':
       return people()
     case 'inviteReader':

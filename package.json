@@ -26,7 +26,11 @@
   "exports": {
     ".": "./index.js",
     "./mcp": "./src/mcp.js",
-    "./schemas": "./src/schema.js"
+    "./schemas": "./src/schema.js",
+    "./personal": "./src/personal/core.js",
+    "./adapter": "./src/personal/sources.js",
+    "./workspace": "./src/workspace/sdk.js",
+    "./plugin": "./src/workspace/plugin.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",

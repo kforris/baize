@@ -81,6 +81,7 @@ function reset(root) {
       r.readerSlot = null
       r.listed = false
       r.readers = {}
+      delete r.transfer
       if (r.agent) r.agent.until = 0
       if (!r.members) r.keys = {}
       db.prepare('UPDATE rooms SET data=? WHERE id=?').run(JSON.stringify(r), row.id)
