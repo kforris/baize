@@ -58,3 +58,4 @@ These versions describe future work. Their documents record scenarios and accept
 | Planned version · 规划版本 | Goal · 目标 |
 | --- | --- |
 | [Beta 1.0.1](docs/plans/beta-1.0.1.md) | Consistent permission checks · 统一权限判断 |
+| [Beta 1.1](docs/plans/beta-1.1.md) | Approval in the original conversation · 在原对话中完成批准 |
