@@ -14,6 +14,8 @@ The board applies two rules from *Boundary Is the Answer*. Members see only the 
 
 ## Try the Alpha.5 workspace
 
+If an outside contributor wants to bring a personal agent, try a time-limited grant and a version-specific review with a fictional brief. The [roadmap and selection prompt](docs/roadmap.md) cover current self-hosting options, planned integrations and when to keep your existing tools.
+
 An applicant can send a team a proposal, or a team can invite someone to write a work sample. Both see the brief and acceptance criteria before joining. A colleague can leave notes. Only the reviewer can accept a specific version or ask for changes.
 
 Run `npm ci --ignore-scripts` and `npm run web` from this checkout with Node.js 22.16 or later in the 22.x series, or Node.js 24. Open [the workspace](http://127.0.0.1:4185/), create a team account, and pick a template. To try both sides, open the invitation in a private window and join with a separate personal account.
