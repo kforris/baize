@@ -4,7 +4,7 @@
 
 *The infrastructure for intelligent organizations.*
 
-[简体中文](README.zh-CN.md) · [Protocol](docs/protocol.md) · [Version history](CHANGELOG.md) · [CLI and MCP](docs/setup.md) · [Trust model](SECURITY.md) · [Releases](https://github.com/kforris/baize/releases)
+[简体中文](README.zh-CN.md) · [Protocol](docs/protocol.md) · [Version history](CHANGELOG.md) · [Proposals](CHANGELOG.md#proposals) · [CLI and MCP](docs/setup.md) · [Trust model](SECURITY.md) · [Releases](https://github.com/kforris/baize/releases)
 
 [![CI](https://github.com/kforris/baize/actions/workflows/ci.yml/badge.svg)](https://github.com/kforris/baize/actions/workflows/ci.yml)
 

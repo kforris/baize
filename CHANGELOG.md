@@ -48,3 +48,13 @@ Alpha.1 和 Alpha.2 保留原发布记录。Alpha.3、4、5 与 Beta 1.0 附有�
 For a new local trial, start with Beta 1.0 and fictional data. Earlier versions use different data directories. Never point a historical build at a working database. [Review the current limits](docs/beta-review.md) before connecting an assistant.
 
 初次体验建议使用 Beta 1.0 和虚构材料。请给各历史版本使用独立数据目录。不要让旧版打开正在使用的数据库。接入助手前请先读[追加复核](docs/beta-review.md)。
+
+## Proposals
+
+These versions describe future work. Their documents record scenarios and acceptance criteria. They have no release tags or downloads. [Plan v1](docs/plan-v1.zh-CN.md) remains the product baseline.
+
+以下版本均未发布。各页记录拟解决的问题和验收方法，不提供安装包。第一版正式规划继续有效。
+
+| Planned version · 规划版本 | Goal · 目标 |
+| --- | --- |
+| [Beta 1.0.1](docs/plans/beta-1.0.1.md) | Consistent permission checks · 统一权限判断 |
