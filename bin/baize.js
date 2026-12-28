@@ -17,6 +17,7 @@ function signer() {
   return unlock(required('BAIZE_VAULT'), required('BAIZE_PASSPHRASE'))
 }
 const help = `B.A.I.Z.E. 0.1.0-alpha.5 | Boundary-Aware Interaction Zone for Entities
+  baize personal [show|template|export|import|check|web|mcp]  local rules without accounts
   baize web                            open a local workspace service
   baize connect                        stdio bridge for one workspace
   baize demo                           offline synthetic scenario
@@ -35,7 +36,8 @@ Set BAIZE_DB and BAIZE_WORKSPACE after initialization. Set BAIZE_CHECKPOINT
 to an independent checkpoint file to detect rollback. Use separate credentials
 per actor. See README for the simulator and local trust boundaries.`
 async function confirm(board, actor, cmd) {
-  if (!['approve', 'accept', 'revise', 'simulate', 'adopt', 'settle', 'take'].includes(cmd.type)) return
+  if (!['approve', 'accept', 'revise', 'simulate', 'adopt', 'settle', 'take'].includes(cmd.type))
+    return
   if (!process.stdin.isTTY || !process.stderr.isTTY)
     throw Error('Human action requires an interactive terminal')
   const details =
@@ -60,6 +62,8 @@ async function main() {
   const [verb, file, operation] = process.argv.slice(2)
   if (!verb || ['help', '--help', '-h'].includes(verb)) return help
   if (verb === 'demo') return demo()
+  if (verb === 'personal')
+    return (await import('../src/personal/cli.js')).cli(process.argv.slice(3))
   if (verb === 'web') return (await import('../src/workspace/server.js')).start()
   if (verb === 'connect') return (await import('../src/workspace/bridge.js')).connect()
   if (verb === 'keygen')
