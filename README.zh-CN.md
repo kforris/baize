@@ -5,11 +5,15 @@
 
 *The infrastructure for intelligent organizations.*
 
-[English](README.md) · [协议与状态机](docs/protocol.md) · [接入手册](docs/setup.md) · [安全边界](SECURITY.md) · [下载](https://github.com/kforris/baize/releases)
+[English](README.md) · [协议与状态机](docs/protocol.md) · [版本沿革](CHANGELOG.md) · [接入手册](docs/setup.md) · [安全边界](SECURITY.md) · [下载](https://github.com/kforris/baize/releases)
 
 你可以让助手直接改代码、跑测试，发布前先问你。换个工具，只要接入了同一份本地规则，得到的答复就一样。工具自行决定是否拦截操作。到了共享黑板，工作台会在起草和交付时再次核验授权。
 
 ## 先在自己的电脑上试用 Beta 1.0
+
+[Windows x64 便携包](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/Baize-1.0.0-beta.1-Windows-x64.zip) · [Linux amd64 自托管包](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/Baize-1.0.0-beta.1-Self-hosted.zip) · [校验值](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/SHA256SUMS.txt)
+
+**请用虚构项目试用。** 输入「可以发布，仅限内网」时，解析器可能丢掉「仅限内网」。保存前请逐项检查。常驻助手在禁止分享时仍可能提交参与申请，敏感项目请勿开启自动申请。OpenCode 原生列表尚未通过验证。详见[试用限制](docs/beta-review.md)。
 
 解压 Windows 便携包，双击 `Start-Personal.cmd`。从源码运行时，使用 Node.js 22.16 或更新的 22 系列，在仓库根目录依次运行 `npm ci --ignore-scripts` 和 `npm run personal`。打开[个人边界](http://127.0.0.1:4191/)，点「开发」，核对三项改动后保存。无需注册。在同一目录运行 `node bin/baize.js personal check publish`，应看到 `ask`。
 
@@ -17,7 +21,7 @@
 
 ## 邀请别人一起工作
 
-如果团队想让外部协作者带自己的 Agent 入组，可以先用一份虚构简报试试限时授权和按版本验收。[路线图与 AI 选型说明](docs/roadmap.zh-CN.md)列出了当前可用的自托管方式、接入现有系统的计划，以及适合沿用原有工具的情况。
+如果团队想让外部协作者带自己的 Agent 入组，可以先用一份虚构简报试试限时授权和按版本验收。[早期接入提案](docs/roadmap.zh-CN.md)解释了何时沿用现有工具。当前部署步骤见 [Beta 手册](docs/beta.md)。
 
 候选人可以向团队提议做一次试作，团队也能直接发邀请。加入前，双方都能看到任务材料和验收标准。受邀同事可以写笔记，负责人可以退回某一版要求修改，或确认验收。
 
@@ -27,14 +31,14 @@
 
 在正式工作台的「我的 Agent」中配对一次，选中邀请后先发送摘要。你单独同意后，助手才能读取简报。助手能通过 MCP 或 [A2A 消息接口](docs/agent-connection.md)提交计划。批准后你将成为交付人，助手也会获得本项目的权限。你可以缩小权限或拒绝。交付人和负责人都能撤销，退回修改后要重新授权。
 
-服务代管签名密钥，保存任务正文。账号名称由本人填写。本机链接只能在同一台电脑上打开。跨设备配置见[工作台指南](docs/workspace.md)。[旧版双角色练习](http://127.0.0.1:4190/legacy)仍可使用。下方的 alpha.2 离线包还没有网页工作台。
+服务代管签名密钥，保存任务正文。账号名称由本人填写。本机链接只能在同一台电脑上打开。跨设备配置见[工作台指南](docs/workspace.md)。[旧版双角色练习](http://127.0.0.1:4190/legacy)仍可使用。下方示例与网页工作台使用同一份 Beta 1.0 离线包。
 
 ## 试一次任务交接
 
-准备 Node.js 22.16 或更新的 22 系列，也可使用 Node.js 24。在可联网的电脑下载 [离线包](https://github.com/kforris/baize/releases/download/v0.1.0-alpha.2/baize-0.1.0-alpha.2.tgz)，对照同一发布页的 SHA256SUMS.txt 核验。把包带到离线电脑，在空目录执行以下命令。
+准备 Node.js 22.16 或更新的 22 系列，也可使用 Node.js 24。在可联网的电脑下载 [离线包](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/baize-1.0.0-beta.1.tgz)，对照同一发布页的 SHA256SUMS.txt 核验。把包带到离线电脑，在空目录执行以下命令。
 
 ```sh
-tar -xzf baize-0.1.0-alpha.2.tgz
+tar -xzf baize-1.0.0-beta.1.tgz
 node package/bin/baize.js demo
 node package/examples/quickstart.js
 ```
@@ -68,6 +72,6 @@ npm run check
 
 ## 当前版本的限制
 
-这是单台可信主机上的Beta 试用版。演示只会调整模拟刻度，不能控制真实设备。工卡接口尚未通过实体硬件验证。请勿向不受信任的参与者开放数据库或他人密钥。离线凭证需另存，才能识别数据库被替换或截短的情况。详见[安全说明](SECURITY.md)。
+这是单台可信主机上的 Beta 试用版。演示只会调整模拟刻度，不能控制真实设备。工卡接口尚未通过实体硬件验证。请勿向不受信任的参与者开放数据库或他人密钥。离线凭证需另存，才能识别数据库被替换或截短的情况。详见[安全说明](SECURITY.md)。
 
 请使用本仓库或 GitHub 发布包。npm、PyPI 上的同名包属于其他项目。

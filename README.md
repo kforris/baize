@@ -4,7 +4,7 @@
 
 *The infrastructure for intelligent organizations.*
 
-[简体中文](README.zh-CN.md) · [Protocol](docs/protocol.md) · [CLI and MCP](docs/setup.md) · [Trust model](SECURITY.md) · [Releases](https://github.com/kforris/baize/releases)
+[简体中文](README.zh-CN.md) · [Protocol](docs/protocol.md) · [Version history](CHANGELOG.md) · [CLI and MCP](docs/setup.md) · [Trust model](SECURITY.md) · [Releases](https://github.com/kforris/baize/releases)
 
 [![CI](https://github.com/kforris/baize/actions/workflows/ci.yml/badge.svg)](https://github.com/kforris/baize/actions/workflows/ci.yml)
 
@@ -12,13 +12,17 @@ Tell Personal once that your assistant can edit code and run tests but needs to 
 
 ## Try Beta 1.0 on your computer
 
+[Windows x64 ZIP](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/Baize-1.0.0-beta.1-Windows-x64.zip) · [Self-hosted Linux amd64 kit](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/Baize-1.0.0-beta.1-Self-hosted.zip) · [Checksums](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/SHA256SUMS.txt)
+
+**Use fictional projects for this beta.** Personal can miss the condition in “allow publishing, internal only.” Check every proposed permission. The resident worker can send a participation request even when sharing is denied. Keep automatic applications off for sensitive work. OpenCode's native server list remains unverified. See [trial limits](docs/beta-review.md).
+
 On Windows extract the portable bundle and open `Start-Personal.cmd`. For a source checkout run `npm ci --ignore-scripts` with Node.js 22.16 or later in the 22.x series, then `npm run personal`. Open [Personal](http://127.0.0.1:4191/), select **开发**, check the three changes and save. No account is required. From the same project run `node bin/baize.js personal check publish`. Expect `ask`.
 
 [Personal and deployment guide](docs/beta.md) · [First official plan](docs/plan-v1.zh-CN.md) · [Verification and limits](docs/beta-review.md)
 
 ## Invite a contributor
 
-If an outside contributor wants to bring a personal agent, try a time-limited grant and a version-specific review with a fictional brief. The [roadmap and selection prompt](docs/roadmap.md) cover current self-hosting options, planned integrations and when to keep your existing tools.
+If an outside contributor wants to bring a personal agent, try a time-limited grant and a version-specific review with a fictional brief. The [earlier integration proposal](docs/roadmap.md) explains how to choose a workspace. For the current install, see the [Beta guide](docs/beta.md).
 
 An applicant can send a team a proposal, or a team can invite someone to write a work sample. Both see the brief and acceptance criteria before joining. A colleague can leave notes. Only the reviewer can accept a specific version or ask for changes.
 
@@ -28,14 +32,14 @@ To try a personal agent, run `node bin/try-agent.js` after installing dependenci
 
 In the workspace, pair your assistant once in **我的 Agent**. Send the summary, then explicitly allow access to the brief. The assistant can propose a plan through MCP or [A2A SendMessage](docs/agent-connection.md). Approving the proposal makes you the contributor and grants the assistant access to that project. You can narrow the scope or refuse. Both the contributor and reviewer can revoke access. A new revision needs a new grant.
 
-The host stores the text and holds the signing keys. Account names are self-reported. Local invites work on one machine. See the [workspace guide](docs/workspace.md) for HTTPS setup and the older [two-role exercise](http://127.0.0.1:4190/legacy). The alpha.2 archive below predates the web interface.
+The host stores the text and holds the signing keys. Account names are self-reported. Local invites work on one machine. See the [workspace guide](docs/workspace.md) for HTTPS setup and the older [two-role exercise](http://127.0.0.1:4190/legacy). The example below uses the same Beta 1.0 package as the web workspace.
 
 ## Run a complete handoff
 
-Use Node.js 22.16 or later in the 22.x series, or Node.js 24. The [release archive](https://github.com/kforris/baize/releases/download/v0.1.0-alpha.2/baize-0.1.0-alpha.2.tgz) includes runtime dependencies. Verify it against the release checksums and extract it into an empty directory.
+Use Node.js 22.16 or later in the 22.x series, or Node.js 24. The [release archive](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/baize-1.0.0-beta.1.tgz) includes runtime dependencies. Verify it against the release checksums and extract it into an empty directory.
 
 ```sh
-tar -xzf baize-0.1.0-alpha.2.tgz
+tar -xzf baize-1.0.0-beta.1.tgz
 node package/bin/baize.js demo
 node package/examples/quickstart.js
 ```
