@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { createBoard, openBoard } from '../board.js'
 import { createVault, hash, nonce, sha256, unlock } from '../identity.js'
-import { createHub, skill, access, hours } from './hub.js'
+import { summary, createHub, skill, access, hours } from './hub.js'
 import { openAccounts } from './accounts.js'
 import { digest } from '../schema.js'
 
@@ -244,7 +244,7 @@ export function openStore(root) {
         } else if (r.listed && r.slot && r.expires > Date.now()) {
           discover.push({
             id: r.id,
-            terms: r.terms,
+            terms: summary(r.terms),
             names: r.names,
             theme: r.theme,
             role: other(r.creator),

@@ -27,6 +27,7 @@ const forms = {
     turn: digest.optional(),
     automatic: z.boolean()
   }),
+  authorizeRead: obj({ request: digest }),
   approve: obj({ request: digest, mode: access, hours, revision: digest }),
   decline: obj({ request: digest }),
   requests: obj({})
@@ -41,6 +42,9 @@ export const commands = {
   claim: obj({ request: digest, turn: digest }),
   deliver: obj({ request: digest, claim: digest, text: z.string().trim().min(1).max(12000) })
 }
+export function summary({ title, required, ceiling, duration, days, allowAgent }) {
+  return { title, required, ceiling, duration, days, allowAgent }
+}
 export function createHub({ db, secret, key, handle, invitation, Problem }) {
   db.exec(`
  CREATE TABLE IF NOT EXISTS clients (
@@ -51,6 +55,7 @@ export function createHub({ db, secret, key, handle, invitation, Problem }) {
  id TEXT PRIMARY KEY, client TEXT NOT NULL REFERENCES clients(id), room TEXT NOT NULL,
  version TEXT NOT NULL, created INTEGER NOT NULL, proposal TEXT, closed TEXT
  ) STRICT;
+ CREATE TABLE IF NOT EXISTS reading(request TEXT PRIMARY KEY REFERENCES requests(id), approved INTEGER NOT NULL) STRICT;
  CREATE INDEX IF NOT EXISTS client_requests ON requests(client,room);
  CREATE INDEX IF NOT EXISTS personal_clients ON clients(user);`)
   const deny = (condition, msg = '当前连接不能访问这份申请。') => {
@@ -117,6 +122,7 @@ export function createHub({ db, secret, key, handle, invitation, Problem }) {
     }
     return q.proposal ? 'pending' : 'offered'
   }
+  const visible = (v) => (v.terms && !v.readable ? { ...v, terms: summary(v.terms) } : v)
   function describe(q, c) {
     const r = getRoom(q.room)
     const state = status(q, c, r)
@@ -127,6 +133,8 @@ export function createHub({ db, secret, key, handle, invitation, Problem }) {
       ...base,
       theme: r.theme,
       terms: r.terms,
+      readable:
+        state === 'active' || !!db.prepare('SELECT 1 FROM reading WHERE request=?').get(q.id),
       room: q.room,
       joining: q.version.startsWith('invite/'),
       label: JSON.parse(c.profile).label,
@@ -214,6 +222,7 @@ export function createHub({ db, secret, key, handle, invitation, Problem }) {
   function approve(q, c, p, user) {
     const v = describe(q, c)
     check(v.state === 'pending' && v.proposal.revision === p.revision)
+    deny(v.readable, '请先确认助手可以读取本次简报。')
     deny(
       v.match.eligible && limit(p.mode, v.proposal.mode) === p.mode && p.hours <= v.proposal.hours,
       '只能缩小申请范围。'
@@ -271,6 +280,12 @@ export function createHub({ db, secret, key, handle, invitation, Problem }) {
     if (action === 'forward') return forward(p, user)
     const q = request(p.request)
     const c = forUser(q.client, user)
+    if (action === 'authorizeRead') {
+      const v = describe(q, c)
+      deny(['pending', 'offered'].includes(v.state) && v.match.eligible, '能力不匹配或申请已失效。')
+      db.prepare('INSERT OR IGNORE INTO reading VALUES(?,?)').run(q.id, Date.now())
+      return describe(q, c)
+    }
     if (action === 'approve') return approve(q, c, p, user)
     return close(q, c, 'declined')
   }
@@ -283,11 +298,12 @@ export function createHub({ db, secret, key, handle, invitation, Problem }) {
     const c = authenticate(token)
     if (!Object.hasOwn(commands, action)) throw new Problem('找不到这个操作。', 404)
     const p = parse(commands[action], body)
-    if (action === 'inbox') return { requests: list(c), profile: JSON.parse(c.profile) }
+    if (action === 'inbox')
+      return { requests: list(c).map(visible), profile: JSON.parse(c.profile) }
     const q = request(p.request)
     deny(q.client === c.id)
-    if (action === 'status') return describe(q, c)
-    if (action === 'apply') return propose(q, c, p)
+    if (action === 'status') return visible(describe(q, c))
+    if (action === 'apply') return visible(propose(q, c, p))
     if (action === 'withdraw') return close(q, c, 'withdrawn')
     deny(describe(q, c).state === 'active', '需要本人批准且授权仍在有效期内。')
     const { request: _, ...args } = p

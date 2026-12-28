@@ -356,7 +356,7 @@ function dashboard() {
 }
 function poster(i, name, t, action, cta, tag) {
   return `<article class="poster"><div class="pic">${art(i)}<span class="tag">${tag}</span></div>
- <div class="posterbody"><strong>${esc(name)}</strong><h2>${esc(t.title)}</h2><p>${esc(t.brief)}</p><div class="row"><b class="short">加入后 ${t.days} 天内交付</b>${btn(action, cta + icon('up'), 'btn mini')}</div></div></article>`
+ <div class="posterbody"><strong>${esc(name)}</strong><h2>${esc(t.title)}</h2><p>${esc(t.brief || '打开约定，查看本次交付要求。')}</p><div class="row"><b class="short">加入后 ${t.days} 天内交付</b>${btn(action, cta + icon('up'), 'btn mini')}</div></div></article>`
 }
 function starters() {
   return `<div class="row sp"><h2>从模板开始</h2>${btn('go:invite', '自己写 ' + icon('pen'), 'btn text')}</div><div class="grid three sp">${templates.map(([title, brief, , name], i) => poster(i, name, { title, brief, days: 3 }, 'template:' + i, '用此模板', 'TEMPLATE　0' + (i + 1))).join('')}</div>`
@@ -743,9 +743,9 @@ async function pick() {
     `<form id="forwardForm">${available(t)}
  <label class="field" for="which">选择助手</label><select id="which">${devices.map((d) => `<option value="${d.id}">${esc(d.label)} · ${showSkills(d.skills)}</option>`).join('')}</select>
  <div id="fit"></div>
- <div class="permissions"><label><span><b>按能力自动申请</b><small>开启后由工作区按预设生成申请。关闭后等待你的助手读取简报，提交自己的计划。</small></span><input type="checkbox" id="automatic" checked></label></div>
- <p class="dim">仅分享本项目的任务资料、验收要求和边界。助手看不到你的其他项目或共享笔记。</p>
- ${submit('分享简报并核对权限')}</form>`,
+ <div class="permissions"><label><span><b>按能力自动申请</b><small>开启后由工作区按预设生成申请。关闭后，助手可先根据摘要提交计划。</small></span><input type="checkbox" id="automatic" checked></label></div>
+ <p class="dim">先发标题、时限和能力要求。你确认后，助手才能看简报和验收标准。</p>
+ ${submit('发送摘要并核对权限')}</form>`,
     btn('pairMore', '添加另一个助手', 'btn text')
   )
   showFit()
@@ -779,16 +779,18 @@ function showRequest(r) {
     `<div class="summary5"><span class="person">${first(r.label)}</span><div><b>${esc(r.label)}</b><small>${esc(r.terms.title)}</small></div></div>
  <details><summary>查看简报和验收标准</summary><p class="bodytext sp">${esc(r.terms.brief)}</p><p class="bodytext sp">${esc(r.terms.criterion)}</p>${available(r.terms)}</details>
  ${
-   p
-     ? `<div class="sp">${pill(p.automatic ? '按预设生成' : '来自助手', 'blue')}</div><p class="bodytext sp">${esc(p.plan)}</p>
+   !r.readable && r.match.eligible
+     ? `<p class="note">助手目前只看得到摘要。允许阅读后，助手可以看到上面的简报和验收标准。起草和交付仍要单独批准。</p>${primary('readBrief', '允许助手阅读简报')}`
+     : p
+       ? `<div class="sp">${pill(p.automatic ? '按预设生成' : '来自助手', 'blue')}</div><p class="bodytext sp">${esc(p.plan)}</p>
  <form id="approvalForm">${constraints('review', p.mode, p.hours, p.mode, p.hours)}
  <p class="sp" id="warning"></p>${submit(r.joining ? '确认加入并授权' : '确认授权')}</form>`
-     : `<p class="note">${r.match.eligible ? '简报已分享。请让助手用 baize_inbox 读取，再用 baize_apply 提交申请。你也可以稍后在「我的 Agent」中查看。' : '缺少能力：' + showSkills(r.match.missing)}</p>`
+       : `<p class="note">${r.match.eligible ? '简报已分享。请让助手用 baize_inbox 读取，再用 baize_apply 提交申请。你也可以稍后在「我的 Agent」中查看。' : '缺少能力：' + showSkills(r.match.missing)}</p>`
  }`,
     btn('decline:' + r.request, p ? '拒绝申请' : '撤回分享', 'btn') +
       (p ? '' : btn('request:' + r.request, '刷新进度', 'btn dark'))
   )
-  if (p) explain()
+  if (p && r.readable) explain()
 }
 function explain() {
   const mode = q('reviewMode').value
@@ -950,6 +952,8 @@ function profile() {
 async function act(action, el) {
   const [a, id] = action.split(':')
   switch (a) {
+    case 'readBrief':
+      return showRequest(await api('authorizeRead', { request: reviewing.request }))
     case 'pair':
       return pair()
     case 'pairMore':

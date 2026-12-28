@@ -36,8 +36,9 @@ function setup(t, project = {}, personal = {}) {
   const client = team('pair', { ...profile, ...personal })
   const send = (automatic = true) => team('forward', { ...link, client: client.id, automatic })
   const run = (op, args = {}, token = client.token) => s.hub.run(op, args, token)
-  const approve = (r, change = {}, who = author) =>
-    team(
+  const approve = (r, change = {}, who = author) => {
+    team('authorizeRead', { request: r.request }, who)
+    return team(
       'approve',
       {
         request: r.request,
@@ -48,6 +49,7 @@ function setup(t, project = {}, personal = {}) {
       },
       who
     )
+  }
   return {
     team,
     id,
@@ -70,18 +72,29 @@ test('an agent sees only forwarded briefs, can apply once and needs human approv
     ref = { request: v.request }
   assert.equal(v.state, 'offered')
   assert.equal(JSON.stringify(run('inbox')).includes(link.invite), false)
-  assert.equal(run('inbox').requests[0].terms.brief, terms.brief)
+  assert.equal(run('inbox').requests[0].terms.brief, undefined)
+  assert.equal(run('status', ref).terms.criterion, undefined)
   assert.throws(() => run('view', ref), denied)
   assert.throws(() => run('apply', { ...ref, mode: 'deliver', hours: 8, plan: 'Direct' }), denied)
   const p = { ...ref, mode: 'draft', hours: 8, plan: 'Prepare 3 alternatives' }
   const r = run('apply', p)
   assert.deepEqual(run('apply', p), r)
+  assert.equal(r.terms.brief, undefined)
+  assert.throws(
+    () => team('approve', { ...ref, mode: 'draft', hours: 2, revision: r.proposal.revision }),
+    denied
+  )
+  assert.throws(() => team('authorizeRead', ref, other), denied)
+  team('authorizeRead', ref)
+  assert.equal(run('inbox').requests[0].terms.brief, terms.brief)
+  assert.throws(() => run('view', ref), denied)
   assert.throws(() => run('apply', { ...p, plan: 'Changed' }))
   assert.throws(() => run('approve', ref))
   assert.equal(view().state, 'waiting')
   assert.throws(() => approve(r, {}, other), denied)
   assert.throws(() => approve(r, { hours: 24 }), denied)
   assert.throws(() => approve(r, { revision: nonce() }))
+  assert.throws(() => run('draft', { ...ref, turn: nonce(), text: 'Early' }), denied)
   assert.throws(() => approve(r, { mode: 'deliver' }), denied)
   restart()
   approve(r, { hours: 2 })
@@ -250,6 +263,9 @@ test('A2A JSON-RPC discovery, version, scoped SendMessage, review and private dr
     plan: 'Three plans'
   })
   assert.equal((await call({ request, action: 'view' })).error.code, -32004)
+  assert.equal((await receive({ action: 'status', request })).terms.brief, undefined)
+  await writer('authorizeRead', { request })
+  assert.equal((await receive({ action: 'status', request })).terms.brief, terms.brief)
   await writer('approve', { request, hours: 2, mode: 'draft', revision: proposal.revision })
   const { turn } = await receive({ request, action: 'view' })
   await receive({ request, action: 'draft', turn, text: 'Private A2A draft' })

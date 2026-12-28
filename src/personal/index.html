@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>个人边界 · B.A.I.Z.E. Personal</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <strong><img src="/mark.svg" alt="" /> B.A.I.Z.E. <span>Personal</span></strong>
+      <div><button id="import">导入</button><button id="export">导出规则 ↗</button></div>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <small>PERSONAL &nbsp; / &nbsp; 01</small>
+          <h1>我的工作边界</h1>
+          <p>保存在这台设备上，供接入的助手核对。</p>
+        </div>
+        <div id="art"></div>
+      </section>
+      <nav>
+        <button class="chosen" id="personal">长期偏好</button><button id="project"></button>
+      </nav>
+      <div class="grid">
+        <div>
+          <section class="card editor">
+            <h2>告诉助手，哪些事要先问你</h2>
+            <p id="guide">可以从一句话开始，也可以选个模板。</p>
+            <textarea
+              aria-label="工作偏好"
+              id="text"
+              rows="3"
+              placeholder="可以改代码和跑测试，公开发布前先问我"
+            ></textarea>
+            <div class="bar">
+              <button id="source">从已有配置提取</button
+              ><button id="parse" class="dark">核对这句话 ↗</button>
+            </div>
+            <div id="templates"></div>
+          </section>
+          <section class="card try">
+            <h2>试一次操作</h2>
+            <p>只做权限核对。助手自己能访问的其他入口不受此处限制。</p>
+            <div class="bar">
+              <select id="action" aria-label="操作"></select
+              ><input
+                id="target"
+                aria-label="对象"
+                placeholder="对象，例如 v2.1"
+                maxlength="160"
+              /><button id="check">核对</button>
+            </div>
+            <div id="result" aria-live="polite"></div>
+          </section>
+        </div>
+        <section class="card">
+          <div class="bar">
+            <h2 id="listTitle">长期偏好</h2>
+            <span class="dot">本机保存</span>
+          </div>
+          <p>没有约定的操作默认先问。禁止优先，项目只能收紧已有约束。</p>
+          <div id="suggestions"></div>
+          <div id="rules"></div>
+          <button id="limits">预算与到期时间</button>
+        </section>
+      </div>
+      <p id="notice" role="status"></p>
+    </main>
+    <dialog>
+      <form id="dialog">
+        <h2 id="heading"></h2>
+        <div id="body"></div>
+        <div class="bar">
+          <button type="button" id="close">取消</button><button id="ok" class="dark">继续</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

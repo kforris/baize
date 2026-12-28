@@ -208,6 +208,7 @@ async function main() {
       })
       await laptop.locator('[data-action^="request:"]').first().click()
     }
+    await click(laptop, 'readBrief')
     await laptop.waitForSelector('#approvalForm')
     await laptop.selectOption('#reviewHours', '2')
     await check(laptop, '13-review')
