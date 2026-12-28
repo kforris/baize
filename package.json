@@ -1,6 +1,6 @@
 {
   "name": "baize",
-  "version": "1.1.0-beta.1",
+  "version": "1.2.0-beta.1",
   "license": "MIT",
   "repository": "github:kforris/baize",
   "engines": {
@@ -35,14 +35,18 @@
     "./adapter": "./src/personal/sources.js",
     "./workspace": "./src/workspace/sdk.js",
     "./resident": "./src/workspace/resident.js",
+    "./enterprise": "./src/workspace/enterprise.js",
+    "./slack": "./src/workspace/slack.js",
     "./plugin": "./src/workspace/plugin.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
+    "jose": "6.3.1",
     "zod": "4.6.7"
   },
   "bundleDependencies": [
     "@modelcontextprotocol/sdk",
+    "jose",
     "zod"
   ],
   "scripts": {

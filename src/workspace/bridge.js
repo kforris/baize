@@ -18,7 +18,7 @@ export async function connect() {
   const paired = process.env.BAIZE_PAIRED === '1'
   const id = paired ? undefined : digest.parse(process.env.BAIZE_ROOM)
   const token = digest.parse(process.env.BAIZE_AGENT_TOKEN)
-  const server = new McpServer({ name: 'baize-workspace', version: '1.1.0-beta.1' })
+  const server = new McpServer({ name: 'baize-workspace', version: '1.2.0-beta.1' })
   const local = process.env.BAIZE_PERSONAL_GUARD === '1' ? personal() : null
   if (local) server.server.onclose = local.close
   function tool(action, description, fields) {

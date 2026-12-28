@@ -57,6 +57,7 @@ Each tag identifies the source used for the checks below. See [Releases](https:/
 | --- | --- | --- |
 | [Beta 1.0.1](docs/versions/beta-1.0.1.md) | `v1.0.1-beta.1` | Permission checks · 限制条件与权限核对 |
 | [Beta 1.1](docs/versions/beta-1.1.md) | `v1.1.0-beta.1` | One-time approval · 原对话单次批准 |
+| [Beta 1.2](docs/versions/beta-1.2.md) | `v1.2.0-beta.1` | Enterprise invitations and review · 企业邀请与验收 |
 ## Proposals
 
 Original acceptance criteria under [Plan v1](docs/plan-v1.zh-CN.md). 各版本的原始验收目标保留在这里。

@@ -578,6 +578,7 @@ export function openStore(root) {
           )
         const key = grant?.key || nonce()
         const until = Math.min(
+          r.due,
           Date.now() + (p.hours || 24) * 3600000,
           grant?.until || Number.MAX_SAFE_INTEGER
         )

@@ -43,7 +43,7 @@ export function openCode(text) {
 }
 export async function personalMcp() {
   const p = personal()
-  const server = new McpServer({ name: 'baize-personal', version: '1.1.0-beta.1' })
+  const server = new McpServer({ name: 'baize-personal', version: '1.2.0-beta.1' })
   server.registerTool(
     'baize_check',
     {

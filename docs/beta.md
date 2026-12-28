@@ -8,6 +8,10 @@
 
 在要工作的项目目录运行 `node /absolute/path/to/baize/bin/baize.js setup` 查看项目根目录和可用客户端。加上 `codex --apply` 或 `opencode --apply` 注册只读规则查询。保留安装目录。接入已有工作台的助手请用 `connect` 和 `BAIZE_PERSONAL_GUARD=1`。支持 MCP 表单的客户端可以在原对话中选 `once` 继续一次，`revise` 退回修改，`cancel` 取消。[查看接入范围与验证记录](versions/beta-1.1.md)。
 
+## 组织接入
+
+面试试作用脱敏样例。外包交接要保留原截止时间，原交付人和接手人都要确认。企业账号映射和 Slack 回执按钮由宿主服务接入。见[配置与隔离验收](versions/beta-1.2.md)。
+
 ## 先确定助手在哪个项目工作
 
 在目标项目的目录中运行 `node /absolute/path/to/baize/bin/baize.js personal web`。Windows 可以把项目文件夹拖到 `Start-Personal.cmd` 上。先关掉另一个占用 4191 端口的 Personal 窗口。直接双击时项目是便携包所在目录。

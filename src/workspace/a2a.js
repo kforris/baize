@@ -5,7 +5,7 @@ import { commands } from './hub.js'
 export function card(base) {
   return {
     name: 'B.A.I.Z.E.',
-    version: '1.1.0-beta.1',
+    version: '1.2.0-beta.1',
     description:
       'Review explicitly shared briefs and request permission to work. Send one JSON data part with action and its fields.',
     supportedInterfaces: [

@@ -6,7 +6,7 @@ import { ensure } from './policy.js'
 export function createServer(board, agent) {
   ensure(agent.profile.role === 'agent', 'MCP requires a dedicated agent vault')
   board.view(agent)
-  const server = new McpServer({ name: 'baize', version: '1.1.0-beta.1' })
+  const server = new McpServer({ name: 'baize', version: '1.2.0-beta.1' })
   function tool(name, description, inputSchema, run) {
     const readOnly = name === 'baize_view'
     server.registerTool(

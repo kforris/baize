@@ -1,6 +1,6 @@
 # Beta 1.2 · Organization invitations and embedded review · 企业邀请与内嵌验收
 
-**Proposed · 未发布**　[Release history](../../CHANGELOG.md) · [Previous proposal](beta-1.1.md) · [Current SDK example](../../examples/enterprise.js)
+[Implementation and test record · 开发与验收记录](../versions/beta-1.2.md)　[Release history](../../CHANGELOG.md) · [Previous proposal](beta-1.1.md) · [Current SDK example](../../examples/enterprise.js)
 
 A candidate can propose a work sample from a personal workspace. A company can invite the same person from its own system. Both sides should see the same current agreement and delivery receipt.
 
