@@ -60,3 +60,4 @@ These versions describe future work. Their documents record scenarios and accept
 | [Beta 1.0.1](docs/plans/beta-1.0.1.md) | Consistent permission checks · 统一权限判断 |
 | [Beta 1.1](docs/plans/beta-1.1.md) | Approval in the original conversation · 在原对话中完成批准 |
 | [Beta 1.2](docs/plans/beta-1.2.md) | Organization invitations and embedded review · 企业邀请与内嵌验收 |
+| [Beta 1.3](docs/plans/beta-1.3.md) | Multi-agent work on a shared board · 共享黑板上的多方协作 |
