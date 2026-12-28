@@ -1,6 +1,6 @@
 services:
   workspace:
-    image: baize:1.0.0-beta.1
+    image: baize:1.0.1-beta.1
     build: .
     restart: unless-stopped
     read_only: true

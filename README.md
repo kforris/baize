@@ -10,7 +10,9 @@
 
 Tell Personal once that your assistant can edit code and run tests but needs to ask before publishing. Connect another client to the same local project and it gets the same answer. The client decides whether to enforce the answer. On a shared board the server checks each assistant's grant before it accepts a draft or delivery.
 
-## Try Beta 1.0 on your computer
+For this checkout, start with `npm ci --ignore-scripts` and `npm run personal`. Read the [development records](CHANGELOG.md#development-records) for changes and test limits.
+
+## Beta 1.0 archive and known issues
 
 [Windows x64 ZIP](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/Baize-1.0.0-beta.1-Windows-x64.zip) · [Self-hosted Linux amd64 kit](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/Baize-1.0.0-beta.1-Self-hosted.zip) · [Checksums](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/SHA256SUMS.txt)
 

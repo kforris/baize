@@ -9,7 +9,9 @@
 
 你可以让助手直接改代码、跑测试，发布前先问你。换个工具，只要接入了同一份本地规则，得到的答复就一样。工具自行决定是否拦截操作。到了共享黑板，工作台会在起草和交付时再次核验授权。
 
-## 先在自己的电脑上试用 Beta 1.0
+在当前源码中运行 `npm ci --ignore-scripts` 和 `npm run personal`。参见[试用手册](docs/beta.md)和[逐版验收记录](CHANGELOG.md#development-records)。
+
+## Beta 1.0 历史下载与已知问题
 
 [Windows x64 便携包](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/Baize-1.0.0-beta.1-Windows-x64.zip) · [Linux amd64 自托管包](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/Baize-1.0.0-beta.1-Self-hosted.zip) · [校验值](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/SHA256SUMS.txt)
 

@@ -1,6 +1,6 @@
 # Beta 1.0.1 · Consistent permission checks · 统一权限判断
 
-**Proposed · 未发布**　[Release history](../../CHANGELOG.md) · [Beta 1.0 findings](../beta-review.md) · [Plan v1](../plan-v1.zh-CN.md)
+[Implementation and test record · 开发与验收记录](../versions/beta-1.0.1.md)　[Release history](../../CHANGELOG.md) · [Beta 1.0 findings](../beta-review.md) · [Plan v1](../plan-v1.zh-CN.md)
 
 A user allows publishing on an internal network. Personal must preserve the destination restriction or ask the person to clarify it. An assistant that can draft locally may still lack permission to share a proposal.
 

@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
+import { workspaceChecks } from '../personal/operations.js'
 import { personal } from '../personal/core.js'
 import { sha256 } from '../identity.js'
 import { commands } from './hub.js'
@@ -17,7 +18,7 @@ export async function connect() {
   const paired = process.env.BAIZE_PAIRED === '1'
   const id = paired ? undefined : digest.parse(process.env.BAIZE_ROOM)
   const token = digest.parse(process.env.BAIZE_AGENT_TOKEN)
-  const server = new McpServer({ name: 'baize-workspace', version: '1.0.0-beta.1' })
+  const server = new McpServer({ name: 'baize-workspace', version: '1.0.1-beta.1' })
   const local = process.env.BAIZE_PERSONAL_GUARD === '1' ? personal() : null
   if (local) server.server.onclose = local.close
   function tool(action, description, fields) {
@@ -35,19 +36,14 @@ export async function connect() {
       async (args) => {
         try {
           if (local && action !== 'withdraw') {
-            const operations = {
-              draft: ['draft'],
-              deliver: ['deliver'],
-              claim: ['deliver'],
-              apply: ['read', 'share']
-            }[action] ?? ['read']
-            for (const operation of operations) {
-              const { effect } = local.check({
-                action: operation,
-                target: args.request || id || 'inbox',
-                version: args.turn || args.claim || 'current',
-                agent: sha256(base + '/' + token)
-              })
+            const checks = workspaceChecks(local.check, action, args, {
+              id,
+              agent: sha256(base + '/' + token)
+            })
+            for (const {
+              input: { action: operation },
+              effect
+            } of checks.sort((a, b) => Number(b.effect === 'deny') - Number(a.effect === 'deny'))) {
               if (effect !== 'allow')
                 return {
                   isError: true,

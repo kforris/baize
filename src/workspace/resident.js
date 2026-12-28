@@ -1,3 +1,4 @@
+import { workspaceChecks } from '../personal/operations.js'
 import { DatabaseSync } from 'node:sqlite'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -57,10 +58,13 @@ export function resident({
   }
   const mark = (id, state, next = 0, receipt = null) =>
     db.prepare('UPDATE jobs SET state=?,next=?,receipt=? WHERE id=?').run(state, next, receipt, id)
-  const ok = (action, target, version, price = 0) =>
-    !paused() && check({ action, target, version, cost: price, agent: identity }).effect === 'allow'
+  const ok = (action, args, price = 0) =>
+    !paused() &&
+    workspaceChecks(check, action, args, { agent: identity, cost: price }).every(
+      (r) => r.effect === 'allow'
+    )
   async function tick() {
-    if (!ok('read', 'inbox', 'current')) return status()
+    if (!ok('inbox', {})) return status()
     const inbox = await call('inbox', {})
     for (const r of inbox.requests) {
       if (paused()) break
@@ -69,7 +73,7 @@ export function resident({
         r.state === 'offered' &&
         r.match.eligible &&
         r.match.mode !== 'read' &&
-        ok('draft', request, 'proposal')
+        ok('apply', { request, mode: 'draft' })
       ) {
         await call('apply', {
           request,
@@ -82,20 +86,22 @@ export function resident({
       if (r.state !== 'active' || r.grant.until <= now() || !r.readable) continue
       const action = r.grant.mode
       if (action !== 'draft' && !(direct && action === 'deliver')) continue
+      if (!ok('view', { request })) continue
       const v = await call('view', { request })
       if (v.state !== 'open' || v.due <= now() || v.mode !== action) continue
       const turn = v.turn,
         id = sha256(JSON.stringify([identity, request, turn, action]))
-      const permitted = () =>
-        ok('read', request, turn) &&
-        ok(action, request, turn, cost) &&
-        (!cost || ok('spend', request, turn, cost))
+      const permitted = () => ok(action, { request, turn }, cost)
       if (!permitted() || !reserve(id)) continue
       let sent = false
       try {
         const text = report.parse(
           await compose({ id, terms: v.terms, feedback: v.feedback, action, cost })
         )
+        if (!permitted()) {
+          mark(id, 'stopped')
+          continue
+        }
         const fresh = await call('view', { request })
         if (
           !permitted() ||

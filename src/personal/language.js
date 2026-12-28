@@ -53,5 +53,7 @@ export function parsePreference(text) {
     }
     for (const k of keys) rows.push({ rules: { [k]: value } })
   }
-  return { ...combine(rows), sources: ['text'], skipped }
+  if (skipped || !rows.length)
+    return { rules: {}, conflicts: [], sources: ['text'], skipped, requiresClarification: true }
+  return { ...combine(rows), sources: ['text'], skipped, requiresClarification: false }
 }

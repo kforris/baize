@@ -1,4 +1,4 @@
-# B.A.I.Z.E. Beta 1.0 试用手册
+# B.A.I.Z.E. Beta 源码试用手册
 
 用虚构项目试用。Windows 包解压后，双击 `Start-Personal.cmd` 管理本机规则，双击 `Start-Baize.cmd` 打开工作台，双击 `Try-Agent.cmd` 练习一次私人起草。三个入口互相独立。关闭终端可停止对应服务。
 
@@ -14,7 +14,7 @@
 2. 切到项目，输入「禁止发布」。在「试一次操作」核对公开发布，应看到项目禁止。在另一个项目核对，仍然要先问。
 3. 选择一个具体对象，可为需要确认的本地操作生成五分钟单次凭据。界面限定为 `local` 助手、`working` 版本和本机环境。应用用 `personal().consume(op, {}, ticket)` 核销。对象、执行者、版本、环境或规则有变化就会失效。三次重复批准只会出现提醒。外部审批不能在本地代签。
 
-中文和英文采用有限句式。例如「允许读取资料」「禁止使用外部模型」「联系客户前先问我」。每句尽量只说一件事。解析器会跳过无法识别的内容。例如「可以发布，仅限内网」可能只留下允许发布。出现跳过提示时请取消整条建议，另行核对限制。预算用整数分表示，Personal 比较单次费用。时间为本机时间。
+中文和英文采用有限句式。例如「允许读取资料」「禁止使用外部模型」「联系客户前先问我」。每句尽量只说一件事。如果有一句无法识别，例如「可以发布，仅限内网」，整条建议都会暂停。请保留限制，等能准确表达时再授权。预算用整数分表示，Personal 比较单次费用。时间为本机时间。
 
 ## 接到已有工具
 
@@ -42,7 +42,7 @@ codex mcp add baize-personal -- node /absolute/path/to/baize/bin/baize.js person
 
 ## 常驻助手
 
-仅在隔离的虚构项目试用。即使设置了禁止分享，本版常驻助手仍可能发起参与申请。工作台 MCP 桥的本机核对开关不覆盖这个独立进程。见[追加复核](beta-review.md)。
+常驻助手发起参与申请前检查读取、分享和所申请的操作。工作台 MCP 桥设置 `BAIZE_PERSONAL_GUARD=1` 后采用同一套检查。请在虚构项目中试用。
 
 先在 Personal 明确允许读取和起草。配对一个有起草能力的助手，按[连接指南](agent-connection.md)把配对配置里的 `BAIZE_ORIGIN` 和 `BAIZE_AGENT_TOKEN` 安全注入独立进程。在已设规则的项目目录运行以下命令。
 
@@ -59,7 +59,7 @@ node bin/baize.js resident run
 
 使用 Linux amd64 的 Docker 和 Compose。进入含 `compose.yaml` 的目录。在 `tls` 里放服务器证书 `cert.pem` 和私钥 `key.pem`，仅授予容器 UID 1000 所需的读取权限。证书必须匹配访问域名，客户端须信任颁发方。创建仅管理员可读的 `.env`，写入实际的 `BAIZE_ORIGIN` 和 `BAIZE_CREATE_CODE`。前者须为完整 HTTPS 来源且不带末尾斜线，后者使用随机的长创建码，至少 16 字符。请勿把这些文件放入 Git。
 
-默认只映射 `127.0.0.1:4190`，例如 `BAIZE_ORIGIN=https://127.0.0.1:4190`。内网访问需按实际地址同时调整 `BAIZE_LISTEN_IP`、`BAIZE_HOST_PORT`、来源、证书和防火墙。源码构建使用 `docker compose up -d --build`。离线包使用以下命令。
+默认只映射 `127.0.0.1:4190`，例如 `BAIZE_ORIGIN=https://127.0.0.1:4190`。内网访问需按实际地址同时调整 `BAIZE_LISTEN_IP`、`BAIZE_HOST_PORT`、来源、证书和防火墙。源码构建使用 `docker compose up -d --build`。下面的离线命令只适用于 Beta 1.0 历史包及其自带的 compose.yaml。
 
 ```sh
 docker load -i baize-1.0.0-beta.1-linux-amd64.tar.gz

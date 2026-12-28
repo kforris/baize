@@ -1,6 +1,6 @@
 {
   "name": "baize",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.1-beta.1",
   "license": "MIT",
   "repository": "github:kforris/baize",
   "engines": {
@@ -14,6 +14,7 @@
     "Dockerfile",
     ".dockerignore",
     "compose.yaml",
+    "scripts/check-native.mjs",
     "src",
     "bin",
     "schemas",
@@ -45,6 +46,7 @@
     "zod"
   ],
   "scripts": {
+    "check:native": "node scripts/check-native.mjs",
     "personal": "node bin/baize.js personal web",
     "web": "node bin/baize.js web",
     "test": "node --test",

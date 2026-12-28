@@ -131,6 +131,16 @@ async function preview(doc, note = '') {
   )
 }
 function propose(r, note = '') {
+  if (r.requiresClarification)
+    return modal(
+      '有条件需要你确认',
+      '<p>有内容没能完整识别。这句话没有产生任何权限改动。请分开描述动作和限制。涉及特定环境或收件人时，可先设为「先问我」。</p>',
+      '返回修改',
+      () => {
+        dialog.close()
+        el('text').focus()
+      }
+    )
   const d = change()
   Object.assign(d[scope].rules, r.rules)
   const conflict = r.conflicts?.length
@@ -186,7 +196,7 @@ for (const s of ['personal', 'project'])
     draw()
   }
 el('parse').onclick = safe(async () =>
-  propose(await api('language', { text: el('text').value || el('text').placeholder }))
+  propose(await api('language', { text: el('text').value }))
 )
 el('source').onclick = () =>
   modal(

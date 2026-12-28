@@ -49,11 +49,16 @@ For a new local trial, start with Beta 1.0 and fictional data. Earlier versions 
 
 初次体验建议使用 Beta 1.0 和虚构材料。请给各历史版本使用独立数据目录。不要让旧版打开正在使用的数据库。接入助手前请先读[追加复核](docs/beta-review.md)。
 
+## Development records
+
+Each tag identifies the source used for the checks below. See [Releases](https://github.com/kforris/baize/releases) for published downloads. 每版记录单列本机实测、隔离演练和待验证项。
+
+| Record · 记录 | Git tag | Change · 变更 |
+| --- | --- | --- |
+| [Beta 1.0.1](docs/versions/beta-1.0.1.md) | `v1.0.1-beta.1` | Permission checks · 限制条件与权限核对 |
 ## Proposals
 
-These versions describe future work. Their documents record scenarios and acceptance criteria. They have no release tags or downloads. [Plan v1](docs/plan-v1.zh-CN.md) remains the product baseline.
-
-以下版本均未发布。各页记录拟解决的问题和验收方法，不提供安装包。第一版正式规划继续有效。
+Original acceptance criteria under [Plan v1](docs/plan-v1.zh-CN.md). 各版本的原始验收目标保留在这里。
 
 | Planned version · 规划版本 | Goal · 目标 |
 | --- | --- |
