@@ -12,6 +12,14 @@ B.A.I.Z.E. gives people and AI agents a shared task board on one machine. An age
 
 The board applies two rules from *Boundary Is the Answer*. Members see only the tasks and actions that both their personal scope and the workspace grant allow. Accepting a delivery leaves any follow-up with its current owner until another person agrees to take it on or the owner settles it.
 
+## Try the workspace on this branch
+
+Use Node.js 22.16 or later in the 22.x series, or Node.js 24. From the root of this checkout, run `npm ci --ignore-scripts` once, then `npm run web`. Open [the local workspace](http://127.0.0.1:4177/) and select **开始双角色练习** to try both sides of a writing assignment in Chinese.
+
+An applicant can propose a work sample. A team can also invite someone to complete a task. Each side sees the materials and acceptance criteria before work starts. The contributor can write the result or connect an MCP agent. The reviewer can return a specific draft with comments and accept the next version.
+
+The host signs for both roles. Local links work on one machine. Read the [workspace guide](docs/workspace.md) before inviting anyone or connecting an agent. The alpha.2 archive below predates the web interface.
+
 ## Run a complete handoff
 
 Use Node.js 22.16 or later in the 22.x series, or Node.js 24. The [release archive](https://github.com/kforris/baize/releases/download/v0.1.0-alpha.2/baize-0.1.0-alpha.2.tgz) includes runtime dependencies. Verify it against the release checksums and extract it into an empty directory.

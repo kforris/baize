@@ -1,6 +1,6 @@
 {
   "name": "baize",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "license": "MIT",
   "repository": "github:kforris/baize",
   "engines": {
@@ -37,6 +37,7 @@
     "zod"
   ],
   "scripts": {
+    "web": "node bin/baize.js web",
     "test": "node --test",
     "demo": "node bin/baize.js demo",
     "schemas": "node scripts/schemas.js",

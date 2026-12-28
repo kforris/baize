@@ -125,8 +125,10 @@ function allowed(s, t, m, at) {
     m.key !== t.worker &&
     m.share.includes('digest') &&
     (t.kind === 'report' || m.share.includes('simulation'))
-  )
+  ) {
     actions.push('accept')
+    if (m.key === s.owner && t.kind === 'report') actions.push('revise')
+  }
   if (t.state === 'accepted' && can(m, 'suggest', t) && m.share.includes('digest'))
     actions.push('suggest')
   if (t.openObligation) {
@@ -299,6 +301,12 @@ export function transition(s, b, id) {
       s.asset = { value: t.proposal.to, revision: s.asset.revision + 1 }
       t.receipt = id
       t.state = 'delivered'
+      break
+    case 'revise':
+      ensure(c.receipt === t.receipt, 'Wrong receipt')
+      // Keep both the original delivery and feedback in the signed history.
+      for (const field of ['claim', 'workerGrant', 'evidence', 'receipt']) delete t[field]
+      Object.assign(t, { state: 'open', worker: null })
       break
     case 'accept':
       ensure(c.receipt === t.receipt, 'Wrong receipt')

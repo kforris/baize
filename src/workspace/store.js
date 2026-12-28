@@ -1,0 +1,343 @@
+import { DatabaseSync } from 'node:sqlite'
+import { createHmac } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { z } from 'zod'
+import { createBoard, openBoard } from '../board.js'
+import { createVault, hash, nonce, sha256, unlock } from '../identity.js'
+import { digest } from '../schema.js'
+
+const day = 86400000
+const task = 'report'
+const skills = ['reporting']
+const share = ['digest']
+const actions = ['own', 'claim', 'deliver', 'accept']
+const profile = (role) => ({
+  role: role === 'agent' ? 'agent' : 'human',
+  skills,
+  share,
+  actions: role === 'owner' ? actions : ['claim', 'deliver']
+})
+const other = (role) => (role === 'owner' ? 'worker' : 'owner')
+const field = (n) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(n)
+    .refine((v) => !v.includes('\0'))
+const obj = z.strictObject
+export const report = field(12000)
+const name = field(40)
+const inputs = {
+  create: obj({
+    role: z.enum(['worker', 'owner']),
+    name,
+    title: field(100),
+    brief: field(4000),
+    criterion: field(1200),
+    days: z.int().min(1).max(30),
+    allowAgent: z.boolean()
+  }),
+  preview: obj({ id: digest, invite: digest }),
+  join: obj({ id: digest, invite: digest, name }),
+  view: obj({ id: digest }),
+  rotate: obj({ id: digest }),
+  cancel: obj({ id: digest }),
+  submit: obj({ id: digest, turn: digest, text: report }),
+  revise: obj({ id: digest, receipt: digest, text: field(1500) }),
+  accept: obj({ id: digest, receipt: digest }),
+  connect: obj({ id: digest, turn: digest }),
+  disconnect: obj({ id: digest, generation: digest }),
+  'agent/view': obj({ id: digest }),
+  'agent/claim': obj({ id: digest, turn: digest }),
+  'agent/deliver': obj({ id: digest, claim: digest, text: report })
+}
+
+export class Problem extends Error {
+  constructor(message, status = 409) {
+    super(message)
+    this.status = status
+  }
+}
+function requireAccess(condition) {
+  if (!condition) throw new Problem('无法访问。请核对邀请或在原浏览器打开。', 403)
+}
+function current(condition) {
+  if (!condition) throw new Problem('工作进度已变化，请刷新后核对当前版本。')
+}
+
+// Only this service owns the signers. Browser and MCP sessions are separate
+// capabilities. Neither API takes an arbitrary board command or signing key.
+export function openStore(root) {
+  mkdirSync(root, { recursive: true, mode: 0o700 })
+  const keyFile = join(root, 'host.key')
+  if (!existsSync(keyFile)) writeFileSync(keyFile, nonce(), { flag: 'wx', mode: 0o600 })
+  const secret = digest.parse(readFileSync(keyFile, 'utf8'))
+  const db = new DatabaseSync(join(root, 'workspace.db'))
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT;' +
+      'CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT'
+  )
+  const cache = new Map()
+  const invitation = (r) =>
+    createHmac('sha256', secret)
+      .update(r.id + '/' + r.slot)
+      .digest('hex')
+  const file = (r, part) => join(root, r.id + '.' + part)
+  const save = (r) =>
+    db.prepare('INSERT OR REPLACE INTO rooms VALUES (?, ?)').run(r.id, JSON.stringify(r))
+
+  function signer(r, role) {
+    const path = file(r, role + '.vault')
+    if (!cache.has(path)) {
+      if (!existsSync(path) && !r.pin) createVault(path, secret, profile(role))
+      if (cache.size >= 24) cache.delete(cache.keys().next().value)
+      cache.set(path, unlock(path, secret))
+    }
+    return cache.get(path)
+  }
+
+  // Persist the document before signing its digest. A failed write cannot
+  // leave a signed receipt without a document. Never select text by filename.
+  function put(r, text) {
+    const doc = { room: r.id, salt: nonce(), text }
+    const id = hash(doc)
+    db.prepare('INSERT INTO documents VALUES (?, ?)').run(id, JSON.stringify(doc))
+    return id
+  }
+  function read(r, id) {
+    const doc = JSON.parse(
+      db.prepare('SELECT data FROM documents WHERE id=?').get(id)?.data ?? 'null'
+    )
+    if (!doc || doc.room !== r.id || hash(doc) !== id)
+      throw new Problem('内容与已签收的记录不一致，已暂停操作。')
+    return doc.text
+  }
+  function criterion(r) {
+    return 'c' + hash({ terms: r.terms, names: r.names, due: r.due, id: r.id }).slice(1)
+  }
+  function enroll(board, owner, member, expires) {
+    const { invitation } = board.act(owner, {
+      type: 'invite',
+      key: member.key,
+      ...member.profile,
+      expires
+    })
+    board.join(member, invitation)
+  }
+  function start(r) {
+    const owner = signer(r, 'owner')
+    const worker = signer(r, 'worker')
+    signer(r, 'agent')
+    const board = createBoard(file(r, r.slot + '.db'), owner, {
+      goal: r.terms.title,
+      mode: 'internal',
+      skills,
+      actions,
+      share,
+      gateMs: 300000,
+      simulator: { initial: 0, min: 0, max: 1, maxStep: 1 }
+    })
+    try {
+      r.pin = board.workspace
+      r.board = r.slot
+      r.slot = null
+      enroll(board, owner, worker, Number.MAX_SAFE_INTEGER)
+      board.act(owner, {
+        type: 'task',
+        task,
+        kind: 'report',
+        owner: owner.key,
+        skill: skills[0],
+        criterion: criterion(r),
+        due: r.due,
+        depends: []
+      })
+      save(r)
+    } finally {
+      board.close()
+    }
+  }
+
+  function inspect(r, board, owner, agent) {
+    const { card, entries } = board.history(owner, task)
+    current(card.criterion === criterion(r))
+    const versions = []
+    let turn
+    for (const { id, body } of entries) {
+      const c = body.command
+      if (['task', 'revise', 'reopen'].includes(c.type)) turn = id
+      if (c.type === 'deliver')
+        versions.push({
+          receipt: id,
+          at: body.at,
+          agent: body.key === agent.key,
+          text: read(r, c.evidence)
+        })
+      if (c.type === 'revise') versions.at(-1).feedback = read(r, c.evidence)
+      if (c.type === 'accept') versions.at(-1).accepted = body.at
+    }
+    return { card, turn, versions }
+  }
+
+  function handle(action, body, token) {
+    if (!Object.hasOwn(inputs, action)) throw new Problem('找不到这个操作。', 404)
+    const input = inputs[action].safeParse(body)
+    if (!input.success) throw new Problem('请检查必填项和文字长度。', 400)
+    const p = input.data
+    if (action !== 'preview') requireAccess(digest.safeParse(token).success)
+    const session = token && sha256(token)
+    if (action === 'create') {
+      const { role, name, ...terms } = p
+      const r = {
+        id: nonce(),
+        creator: role,
+        names: { [role]: name },
+        keys: { [role]: session },
+        slot: nonce(),
+        expires: Date.now() + 7 * day,
+        terms
+      }
+      save(r)
+      return { id: r.id, role }
+    }
+    const row = db.prepare('SELECT data FROM rooms WHERE id=?').get(p.id)
+    requireAccess(row)
+    const r = JSON.parse(row.data)
+    if (action === 'preview' || action === 'join') {
+      requireAccess(r.slot && r.expires > Date.now() && invitation(r) === p.invite)
+      const role = other(r.creator)
+      if (action === 'preview') return { terms: r.terms, role, names: r.names, expires: r.expires }
+      requireAccess(session !== r.keys[r.creator])
+      r.keys[role] = session
+      r.names[role] = p.name
+      r.due = Date.now() + r.terms.days * day
+      start(r)
+      return { id: r.id, role }
+    }
+    const isAgent = action.startsWith('agent/')
+    const role = isAgent ? 'agent' : ['worker', 'owner'].find((k) => r.keys[k] === session)
+    if (isAgent) requireAccess(r.agent?.key === session && r.agent.until > Date.now())
+    requireAccess(role)
+    const info = { id: r.id, terms: r.terms, names: r.names, role }
+    if (!r.pin) {
+      requireAccess(role === r.creator)
+      if (action === 'rotate') {
+        r.slot = nonce()
+        r.expires = Date.now() + 7 * day
+        save(r)
+      } else if (action === 'cancel') {
+        r.slot = null
+        save(r)
+      } else current(action === 'view')
+      const invite = r.slot && r.expires > Date.now() ? invitation(r) : null
+      return { ...info, state: 'waiting', invite, expires: r.expires }
+    }
+
+    const board = openBoard(file(r, r.board + '.db'), r.pin)
+    try {
+      const owner = signer(r, 'owner')
+      const agent = signer(r, 'agent')
+      const actor = signer(r, role)
+      let { card, versions, turn } = inspect(r, board, owner, agent)
+      const claimed = card.state === 'claimed' && card.worker === agent.key
+      function removeAgent() {
+        if (claimed) board.act(owner, { type: 'reopen', task, reason: 'disconnected' })
+        board.act(owner, { type: 'revoke', key: agent.key })
+        r.agent = null
+        save(r)
+      }
+      if (r.agent && r.agent.until <= Date.now() && !isAgent) {
+        removeAgent()
+        ;({ card, versions, turn } = inspect(r, board, owner, agent))
+      }
+      const mine = () => board.view(actor).cards[0]
+      if (isAgent) {
+        const view = mine()
+        requireAccess(view && card.state !== 'accepted')
+        if (action === 'agent/view')
+          return {
+            terms: r.terms,
+            due: r.due,
+            turn,
+            state: view.state,
+            claim: view.claim,
+            feedback: versions.at(-1)?.feedback,
+            executionAuthorized: false
+          }
+        if (action === 'agent/claim') {
+          current(turn === p.turn)
+          if (view.claim) return { claim: view.claim }
+          current(view.actions.includes('claim'))
+          return { claim: board.act(actor, { type: 'claim', task }).id }
+        }
+        current(view.actions.includes('deliver') && p.claim === view.claim)
+        const result = board.act(actor, {
+          type: 'deliver',
+          task,
+          claim: p.claim,
+          evidence: put(r, p.text)
+        })
+        return { receipt: result.id, executionAuthorized: false }
+      }
+      if (action === 'view') {
+        const connection = r.agent && { until: r.agent.until, generation: r.agent.generation }
+        return {
+          ...info,
+          state: card.state,
+          due: r.due,
+          turn,
+          versions,
+          agentWorking: card.state === 'claimed' && card.worker === agent.key,
+          connection,
+          workspace: r.pin
+        }
+      }
+      if (action === 'connect') {
+        requireAccess(role === 'worker' && r.terms.allowAgent)
+        current(!r.agent && card.state === 'open' && p.turn === turn)
+        const key = nonce()
+        const until = Date.now() + day
+        enroll(board, owner, agent, until)
+        r.agent = { key: sha256(key), generation: nonce(), until }
+        save(r)
+        return { key, until }
+      }
+      if (action === 'disconnect') {
+        requireAccess(role === 'worker' || role === 'owner')
+        current(r.agent?.generation === p.generation)
+        removeAgent()
+      } else if (action === 'submit') {
+        requireAccess(role === 'worker')
+        current(turn === p.turn && !r.agent)
+        const view = mine()
+        const claim =
+          view.claim ||
+          (view.actions.includes('claim') && board.act(actor, { type: 'claim', task }).id)
+        current(claim)
+        board.act(actor, { type: 'deliver', task, claim, evidence: put(r, p.text) })
+      } else if (action === 'accept' || action === 'revise') {
+        requireAccess(role === 'owner')
+        current(card.state === 'delivered' && versions.at(-1)?.receipt === p.receipt)
+        if (r.agent) removeAgent()
+        board.act(owner, {
+          type: action,
+          task,
+          receipt: p.receipt,
+          ...(action === 'revise' ? { evidence: put(r, p.text) } : {})
+        })
+      } else current(false)
+      return { ok: true }
+    } finally {
+      board.close()
+    }
+  }
+  return {
+    handle,
+    close: () => {
+      cache.clear()
+      db.close()
+    }
+  }
+}

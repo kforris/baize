@@ -23,6 +23,7 @@ All timestamps are UTC Unix milliseconds. Use a unique operation label per inten
 | reopen | Owner invalidates a claim or pending approval. Earlier attempts remain auditable. |
 | simulate | Human with simulator rights submits the approval ID. The asset exists only inside the board. |
 | accept | Independent human checks the receipt ID against the delivery. |
+| revise | A workspace owner with independent acceptance rights returns a delivered report. The command binds the current receipt and a feedback digest. The report reopens with no active claim. |
 | transfer, take | Current owner or workspace owner offers responsibility. A named, eligible successor signs the offer ID. |
 | settle | Responsible human supplies follow-up evidence for an accepted task. |
 | suggest, adopt | A participant suggests a method digest from an accepted case. Separate owner approval affects only future tasks for that skill. |
@@ -30,6 +31,8 @@ All timestamps are UTC Unix milliseconds. Use a unique operation label per inten
 See [command schema](../schemas/command.schema.json) for the exact fields. There is no free-form document upload. Scope labels, criteria, goals and reason codes must be reviewed for disclosure. Hash evidence with fresh random salt kept together with the original off-board. A digest cannot establish whether the underlying work is true or useful.
 
 ## Local interface contract
+
+Alpha.3 readers replay existing v1 logs. Older readers reject the new `revise` event and action. Upgrade readers before using it. The signed log retains each report and its feedback digests. A later delivery has its own receipt. Only that receipt can be accepted. The [web workspace](workspace.md) stores text and salts separately on its trusted host.
 
 The [UI boundary](../schemas/ui.schema.json) returns the workspace pin, current sequence, viewer, goal and visible cards. A target restricts ordinary visibility to that member. The owner, responsible party, offered successor and relevant reviewers may also see the task. Disclosure classes gate evidence digests and simulator details. Dependencies inaccessible to the viewer are omitted. The board still checks them before claim.
 

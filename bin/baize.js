@@ -16,7 +16,9 @@ function signer() {
   if (process.env.BAIZE_TOKEN_CONFIG) return tokenSigner(read(process.env.BAIZE_TOKEN_CONFIG))
   return unlock(required('BAIZE_VAULT'), required('BAIZE_PASSPHRASE'))
 }
-const help = `B.A.I.Z.E. 0.1.0-alpha.2 | Boundary-Aware Interaction Zone for Entities
+const help = `B.A.I.Z.E. 0.1.0-alpha.3 | Boundary-Aware Interaction Zone for Entities
+  baize web                            open a local workspace service
+  baize connect                        stdio bridge for one workspace
   baize demo                           offline synthetic scenario
   baize keygen PROFILE.json            create an encrypted BAIZE_VAULT
   baize whoami                         public signing key only
@@ -33,7 +35,7 @@ Set BAIZE_DB and BAIZE_WORKSPACE after initialization. Set BAIZE_CHECKPOINT
 to an independent checkpoint file to detect rollback. Use separate credentials
 per actor. See README for the simulator and local trust boundaries.`
 async function confirm(board, actor, cmd) {
-  if (!['approve', 'accept', 'simulate', 'adopt', 'settle', 'take'].includes(cmd.type)) return
+  if (!['approve', 'accept', 'revise', 'simulate', 'adopt', 'settle', 'take'].includes(cmd.type)) return
   if (!process.stdin.isTTY || !process.stderr.isTTY)
     throw Error('Human action requires an interactive terminal')
   const details =
@@ -58,6 +60,8 @@ async function main() {
   const [verb, file, operation] = process.argv.slice(2)
   if (!verb || ['help', '--help', '-h'].includes(verb)) return help
   if (verb === 'demo') return demo()
+  if (verb === 'web') return (await import('../src/workspace/server.js')).start()
+  if (verb === 'connect') return (await import('../src/workspace/bridge.js')).connect()
   if (verb === 'keygen')
     return { key: createVault(required('BAIZE_VAULT'), required('BAIZE_PASSPHRASE'), read(file)) }
   if (verb === 'whoami') return { key: signer().key }
