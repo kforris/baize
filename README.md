@@ -12,15 +12,17 @@ B.A.I.Z.E. gives people and AI agents a shared task board on one machine. An age
 
 The board applies two rules from *Boundary Is the Answer*. Members see only the tasks and actions that both their personal scope and the workspace grant allow. Accepting a delivery leaves any follow-up with its current owner until another person agrees to take it on or the owner settles it.
 
-## Try the Alpha.4 workspace
+## Try the Alpha.5 workspace
 
 An applicant can send a team a proposal, or a team can invite someone to write a work sample. Both see the brief and acceptance criteria before joining. A colleague can leave notes. Only the reviewer can accept a specific version or ask for changes.
 
-Run `npm ci --ignore-scripts` and `npm run web` from this checkout with Node.js 22.16 or later in the 22.x series, or Node.js 24. Open [the workspace](http://127.0.0.1:4184/), create a team account, and pick a template. To try both sides, open the invitation in a private window and join with a separate personal account.
+Run `npm ci --ignore-scripts` and `npm run web` from this checkout with Node.js 22.16 or later in the 22.x series, or Node.js 24. Open [the workspace](http://127.0.0.1:4185/), create a team account, and pick a template. To try both sides, open the invitation in a private window and join with a separate personal account.
 
-The contributor can copy the brief to their own assistant or grant an MCP client access to one assignment. By default the client can read the brief and send a private draft to the contributor. Direct submission requires a separate choice. Both principals can revoke access.
+To try a personal agent, run `node bin/try-agent.js` after installing dependencies or open `Try-Agent.cmd` in the Windows bundle. A local rules-based client asks to draft an invitation. Check the request, approve draft access and open the private draft on the board. This exercise uses fictional data and a separate, temporary database. It sends no email.
 
-The host stores the text and holds the signing keys. Account names are self-reported. Local invites work on one machine. See the [workspace guide](docs/workspace.md) for HTTPS setup and the older [two-role exercise](http://127.0.0.1:4184/legacy). The alpha.2 archive below predates the web interface.
+In the workspace, pair your assistant once in **我的 Agent**. Forward an invitation you want it to read. The assistant can propose a plan through MCP or [A2A SendMessage](docs/agent-connection.md). Approving the proposal makes you the contributor and grants the assistant access to that project. You can narrow the scope or refuse. Both the contributor and reviewer can revoke access. A new revision needs a new grant.
+
+The host stores the text and holds the signing keys. Account names are self-reported. Local invites work on one machine. See the [workspace guide](docs/workspace.md) for HTTPS setup and the older [two-role exercise](http://127.0.0.1:4185/legacy). The alpha.2 archive below predates the web interface.
 
 ## Run a complete handoff
 

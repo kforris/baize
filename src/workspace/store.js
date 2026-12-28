@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { createBoard, openBoard } from '../board.js'
 import { createVault, hash, nonce, sha256, unlock } from '../identity.js'
+import { createHub, skill, access, hours } from './hub.js'
 import { openAccounts } from './accounts.js'
 import { digest } from '../schema.js'
 
@@ -203,9 +204,11 @@ export function openStore(root) {
   }
 
   // The public, single-browser API cannot supply an account or mint its capabilities.
+  const hub = createHub({ db, secret, key, handle, invitation, Problem })
   function team(action, body, user) {
     if (action === 'preview') return handle('preview', body, null, {})
     requireAccess(user && !action.startsWith('agent/'))
+    if (hub.supports(action)) return hub.team(action, body, user)
     const token = key(user)
     if (action === 'list') {
       const rooms = [],
@@ -253,11 +256,14 @@ export function openStore(root) {
     if (action === 'create' || action === 'join') body = { ...body, name: user.name }
     return handle(action, body, token, user)
   }
-  function handle(action, body, token, user = null) {
+  function handle(action, body, token, user = null, grant = null) {
     if (!Object.hasOwn(inputs, action)) throw new Problem('找不到这个操作。', 404)
     let schema = inputs[action]
     if (user && action === 'create')
       schema = schema.extend({
+        required: z.array(skill).max(5).default([]),
+        ceiling: access.default('deliver'),
+        duration: hours.default(24),
         listed: z.boolean().default(false),
         theme: z.int().min(0).max(2).default(0)
       })
@@ -265,6 +271,7 @@ export function openStore(root) {
       schema = schema.extend({
         hours: z.union([z.literal(2), z.literal(8), z.literal(24)]).default(2),
         mode: z.enum(['read', 'draft', 'deliver']).default('draft'),
+        skills: z.array(skill).max(5).default([]),
         label: name.default('Agent')
       })
     const input = schema.safeParse(body)
@@ -325,7 +332,12 @@ export function openStore(root) {
       : user
         ? memberRole(r, user.id)
         : ['worker', 'owner'].find((k) => r.keys[k] === session)
-    if (isAgent) requireAccess(r.agent?.key === session && r.agent.until > Date.now())
+    if (isAgent)
+      requireAccess(
+        r.agent?.key === session &&
+          r.agent.until > Date.now() &&
+          (!r.agent.client || hub.valid(r.agent.client))
+      )
     requireAccess(role)
     const info = {
       id: r.id,
@@ -358,11 +370,16 @@ export function openStore(root) {
       function removeAgent() {
         if (claimed) board.act(owner, { type: 'reopen', task, reason: 'disconnected' })
         board.act(owner, { type: 'revoke', key: agent.key })
+        if (r.agent.request) hub.finish(r.agent.request)
         r.agent = null
         delete r.draft
         save(r)
       }
-      if (r.agent && r.agent.until <= Date.now() && !isAgent) {
+      if (
+        r.agent &&
+        (r.agent.until <= Date.now() || (r.agent.client && !hub.valid(r.agent.client))) &&
+        !isAgent
+      ) {
         removeAgent()
         ;({ card, versions, turn } = inspect(r, board, owner, agent))
       }
@@ -457,16 +474,30 @@ export function openStore(root) {
       if (action === 'connect') {
         requireAccess(role === 'worker' && r.terms.allowAgent)
         current(!r.agent && card.state === 'open' && p.turn === turn)
-        const key = nonce()
-        const until = Date.now() + (p.hours || 24) * 3600000
+        if (user && !grant)
+          requireAccess((r.terms.required || []).every((s) => p.skills.includes(s)))
+        if (user)
+          requireAccess(
+            access.options.indexOf(p.mode) <=
+              access.options.indexOf(r.terms.ceiling || 'deliver') &&
+              p.hours <= (r.terms.duration || 24)
+          )
+        const key = grant?.key || nonce()
+        const until = Math.min(
+          Date.now() + (p.hours || 24) * 3600000,
+          grant?.until || Number.MAX_SAFE_INTEGER
+        )
+        current(until > Date.now())
         enroll(board, owner, agent, until)
         r.agent = {
           key: sha256(key),
+          ...(grant ? { client: grant.client, request: grant.request } : {}),
           generation: nonce(),
           until,
           ...(user ? { mode: p.mode, label: p.label } : {})
         }
         save(r)
+        if (user) hub.supersede(r.id, grant?.request)
         return { key, until }
       }
       if (action === 'disconnect') {
@@ -507,6 +538,7 @@ export function openStore(root) {
   return {
     handle,
     team,
+    hub,
     accounts,
     close: () => {
       cache.clear()

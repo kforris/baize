@@ -8,7 +8,7 @@ async function main() {
   const { listen } = await import('../src/workspace/server.js')
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
   const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js')
-  const root = mkdtempSync(join(tmpdir(), 'baize4-check-'))
+  const root = mkdtempSync(join(tmpdir(), 'baize5-check-'))
   const tls = process.env.TEST_CERT
     ? { cert: readFileSync(process.env.TEST_CERT), key: readFileSync(process.env.TEST_KEY) }
     : undefined
@@ -90,6 +90,7 @@ async function main() {
     await click(worker, 'go:lock')
     await worker.waitForSelector('#agentForm')
     await check(worker, '06-agent')
+    await worker.check('[name=once][value=writing]')
     await worker.click('[form=agentForm]')
     const config = JSON.parse(await worker.inputValue('#config')).mcpServers.baize
     await click(worker, 'close')
@@ -153,6 +154,7 @@ async function main() {
     await check(owner, '09-home')
     await click(owner, 'go:invite')
     await owner.fill('#title', '整理一份路线指南')
+    await owner.check('[name=required][value=research]')
     await owner.fill('#brief', '请把这段行程整理成表格。')
     await owner.fill('#criterion', '分三行写清往返里程。')
     await owner.check('#listed')
@@ -165,6 +167,74 @@ async function main() {
     await check(laptop, '10-find')
     await laptop.locator('[data-action^="offer:"]').first().click()
     await wait(laptop, '确认加入')
+    await click(laptop, 'pick')
+    await laptop.waitForSelector('#pairForm')
+    await laptop.fill('#nickname', '小墨')
+    await laptop.selectOption('#personalMode', 'deliver')
+    await laptop.selectOption('#personalHours', '24')
+    await laptop.check('[name=strength][value=research]')
+    await check(laptop, '11-pair')
+    await form(laptop, 'pairForm')
+    const device = JSON.parse(await laptop.inputValue('#config')).mcpServers.baize
+    await laptop.locator('dialog [data-action=pick]').click()
+    await laptop.waitForSelector('#fit')
+    await check(laptop, '12-match')
+    if (!tls) await laptop.uncheck('#automatic')
+    const timer = Date.now()
+    await form(laptop, 'forwardForm')
+    let rpc
+    let request
+    if (!tls) {
+      await wait(laptop, '等待助手申请')
+      await client.close()
+      client = new Client({ name: 'connected-assistant', version: '1' })
+      await client.connect(new StdioClientTransport({ ...device, stderr: 'ignore' }))
+      rpc = async (name, args = {}) => {
+        const r = await client.callTool({ name: 'baize_' + name, arguments: args })
+        assert(!r.isError, r.content[0].text)
+        return JSON.parse(r.content[0].text)
+      }
+      const inbox = await rpc('inbox')
+      assert.equal(inbox.requests.length, 1)
+      request = inbox.requests[0].request
+      assert.equal(inbox.requests[0].match.mode, 'draft')
+      const denied = await client.callTool({ name: 'baize_view', arguments: { request } })
+      assert.equal(denied.isError, true)
+      await rpc('apply', {
+        request,
+        mode: 'draft',
+        hours: 8,
+        plan: '分三段整理里程，先交给你核对。'
+      })
+      await laptop.locator('[data-action^="request:"]').first().click()
+    }
+    await laptop.waitForSelector('#approvalForm')
+    await laptop.selectOption('#reviewHours', '2')
+    await check(laptop, '13-review')
+    await click(worker, 'go:home')
+    await click(worker, 'go:assistants')
+    await wait(worker, '待你确认')
+    await check(worker, '14-inbox-mobile')
+    await worker.locator('[data-action^="request:"]').first().click()
+    await worker.selectOption('#reviewHours', '2')
+    await check(worker, '15-approve-mobile')
+    await form(worker, 'approvalForm')
+    await worker.waitForSelector('.boardhead')
+    await click(laptop, 'close')
+    console.log('Automated forward to authorized work in ms', Date.now() - timer)
+    if (!tls) {
+      const status = await rpc('status', { request })
+      assert.equal(status.state, 'active')
+      const { turn } = await rpc('view', { request })
+      await rpc('draft', { request, turn, text: '分段路线草稿，只给本人看。' })
+      await wait(worker, 'Agent 私人草稿')
+      await check(worker, '16-private')
+    }
+    await click(worker, 'go:lock')
+    await click(worker, 'revoke')
+    await click(worker, 'confirm:revoke')
+    await worker.waitForSelector('#agentForm')
+    if (!tls) assert.equal((await rpc('status', { request })).state, 'finished')
     assert.deepEqual(errors, [])
     console.log('PASS', tls ? 'HTTPS' : 'HTTP with real stdio MCP')
   } finally {

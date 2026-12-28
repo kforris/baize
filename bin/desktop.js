@@ -4,16 +4,16 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { listen } from '../src/workspace/server.js'
 
-const url = 'http://127.0.0.1:4184/'
-const root = join(homedir(), '.baize', 'workspace-v4')
+const url = 'http://127.0.0.1:4185/'
+const root = join(homedir(), '.baize', 'workspace-v5')
 try {
   await listen({ root })
   console.log('Keep this window open while using B.A.I.Z.E. Press Ctrl+C to stop.')
 } catch (error) {
   if (error.code !== 'EADDRINUSE') throw error
   const response = await fetch(url, { signal: AbortSignal.timeout(3000), redirect: 'error' })
-  if (!response.ok || response.headers.get('x-baize-workspace') !== 'alpha.4')
-    throw Error('Another application is on port 4184.')
+  if (!response.ok || response.headers.get('x-baize-workspace') !== 'alpha.5')
+    throw Error('Another application is on port 4185.')
   console.log('B.A.I.Z.E. is already running.')
 }
 console.log(url)

@@ -174,6 +174,7 @@ const field = (id, t, extra = '', value = '') =>
 const submit = (t) => `<button class="btn dark full" type="submit">${t}</button>`
 const cover = ['山野', '唱片', '咖啡']
 let user,
+  trial,
   hosted,
   room,
   invite,
@@ -283,7 +284,7 @@ function welcome() {
  ${signup && !preview ? codeField() : ''}
  ${submit(signup ? '创建账号' + icon('arrow') : '登录' + icon('arrow'))}
  <small class="sp">${preview ? '登录后仍需确认加入。' : hosted ? '账号仅在当前服务有效。' : '账号和工作记录保存在这台电脑上。'}</small></form>`
-  return `<div class="grid half welcome-grid">${left}<section class="sheet pad self">${prompt}${user ? `${kv([['当前账号', user.name + ' @' + user.login]])}<div class="widebtn">${btn('go:home', '返回工作台', 'btn')}${primary('join', '确认加入 ' + icon('arrow'))}</div>` : (prompt ? '<div class="hr"></div>' : '') + form}</section></div>`
+  return `<div class="grid half welcome-grid">${left}<section class="sheet pad self">${prompt}${user ? `${kv([['当前账号', user.name + ' @' + user.login]])}${preview.role === 'worker' && preview.terms.allowAgent ? available(preview.terms) + btn('pick', icon('lock') + '交给我的 Agent', 'btn full') : ''}<div class="widebtn">${btn('go:home', '返回工作台', 'btn')}${primary('join', '确认加入 ' + icon('arrow'))}</div>` : (prompt ? '<div class="hr"></div>' : '') + form}</section></div>`
 }
 function jobs(items, empty) {
   return items.length
@@ -334,7 +335,16 @@ function dashboard() {
         : rooms.length
           ? '从项目黑板继续上次的工作。'
           : '从一张邀请函开始，或选个模板试试。',
-      btn('go:find', '看看新项目' + icon('arrow'), 'btn')
+      '<div class="fl actions5">' +
+        btn(
+          'go:assistants',
+          icon('lock') +
+            '我的 Agent' +
+            (requests.some((t) => t.state === 'pending') ? ' · 待确认' : ''),
+          'btn'
+        ) +
+        btn('go:find', '看看新项目' + icon('arrow'), 'btn') +
+        '</div>'
     ) +
     `<div class="sheet stats">${metrics.map(([k, count, c]) => `<div class="stat"><span class="label"><span class="dot" style="color:${c}"></span>${k}</span><span class="number">${count}</span></div>`).join('')}</div>` +
     (rooms.length
@@ -388,7 +398,8 @@ function inviteForm() {
  <label class="field" for="criterion">验收标准</label><textarea rows="2" required maxlength="1200" id="criterion" placeholder="怎样才算完成？">${esc(criterion)}</textarea>
  <div class="row sp"><label for="days"><b>交付期限</b></label><select id="days" class="select">${[1, 2, 3, 5, 7, 14, 30].map((n) => `<option value="${n}" ${n === 3 ? 'selected' : ''}>加入后 ${n} 天</option>`).join('')}</select></div>
  <div class="permissions"><label><span><b>允许自带 Agent</b><small>由交付人选择权限，双方都能撤销。</small></span><input id="allow" type="checkbox" checked></label>
- <label><span><b>在「找项目」中公开</b><small>打开后，本服务所有账号都能看到资料、查看约定并加入。默认仅凭链接加入。</small></span><input id="listed" type="checkbox"></label></div>
+ </div><div id="bounds"><b>助手需要具备的能力</b><small>不选则不限。能力由使用者声明。</small>${skillInputs('required', selected != null ? [['research', 'writing', 'planning'][+selected]] : [])}${constraints('project', 'deliver', 24, 'draft', 8)}</div>
+ <div class="permissions"><label><span><b>在「找项目」中公开</b><small>打开后，本服务所有账号都能看到资料、查看约定并加入。默认仅凭链接加入。</small></span><input id="listed" type="checkbox"></label></div>
  ${codeField()}${submit(icon('send') + '生成邀请函')}</form>
  <div id="preview" class="sheet invitepreview"></div></div>`
   )
@@ -401,6 +412,9 @@ function invitationData() {
     criterion: q('criterion').value,
     days: +q('days').value,
     allowAgent: q('allow').checked,
+    required: q('allow').checked ? checked('required') : [],
+    ceiling: limits('project').mode,
+    duration: limits('project').hours,
     theme,
     listed: q('listed').checked
   }
@@ -524,6 +538,7 @@ function auth() {
     g = t.connection,
     i = t.theme
   const allow = t.terms.allowAgent && t.state === 'open' && t.role === 'worker'
+  const cap = t.terms.ceiling || 'deliver'
   const reason =
     t.state === 'accepted'
       ? '项目已验收，所有授权已结束。'
@@ -536,22 +551,30 @@ function auth() {
             : ''
   return (
     title('Agent 授权', '每份授权只用于一个项目。', picker()) +
+    '<div class="row sheet agentstrip"><b>我的 Agent</b><div class="fl">' +
+    btn('go:assistants', '管理连接', 'btn mini') +
+    (allow && !g ? btn('pick', '使用已配对的助手', 'btn dark mini') : '') +
+    '</div></div>' +
     `<div class="grid two"><section class="sheet pad"><div class="row"><h2>${g ? esc(g.label) : '连接你的助手'}</h2>${pill(g ? '授权中' : '尚未授权', g ? 'green' : 'grey')}</div>
  ${
    allow && !g
-     ? `<form id="agentForm">${field('label', '助手名称', 'maxlength="40"', '我的 Agent')}
+     ? `<form id="agentForm">${t.terms.required?.length ? '<p class="note">请勾选这位助手具备的能力。项目要求' + showSkills(t.terms.required) + '</p>' + skillInputs('once', []) : ''}${field('label', '助手名称', 'maxlength="40"', '我的 Agent')}
  <div class="hr"></div><h2>允许它做什么？</h2>
  <div class="permissions">${[
    ['eye', '阅读任务资料', '只读这次任务的简报、要求和最近的修改意见。', 'read'],
    ['pen', '起草私人草稿', '可以阅读，草稿先给你看。由你编辑、交稿。', 'draft'],
    ['upload', '提交成果给团队', '可以阅读、认领并直接交稿，跳过你的预览。', 'deliver']
  ]
+   .slice(0, modeList.indexOf(cap) + 1)
    .map(
      ([name, k, v, m]) =>
-       `<label>${icon(name)}<span><b>${k}</b><small>${v}</small></span><input type="radio" name="mode" value="${m}" ${m === 'draft' ? 'checked' : ''}></label>`
+       `<label>${icon(name)}<span><b>${k}</b><small>${v}</small></span><input type="radio" name="mode" value="${m}" ${m === (cap === 'read' ? 'read' : 'draft') ? 'checked' : ''}></label>`
    )
    .join('')}</div>
- <label class="field" for="hours">有效时间</label><select id="hours">${[2, 8, 24].map((n) => `<option value="${n}">${n} 小时</option>`).join('')}</select></form>`
+ <label class="field" for="hours">有效时间</label><select id="hours">${[2, 8, 24]
+   .filter((n) => n <= (t.terms.duration || 24))
+   .map((n) => `<option value="${n}">${n} 小时</option>`)
+   .join('')}</select></form>`
      : `<p class="sp dim">${g ? '授权生效后，助手可通过 MCP 接入本次任务。撤销会清除未提交的私人草稿。' : reason}</p>${btn('go:board', '返回黑板', 'btn full')}`
  }</section>
  <aside class="sheet"><div class="binding">${robot()}<div class="bridge">${icon('lock')}</div><div class="projectMark" style="background:${palette[i]}"><svg viewBox="0 0 32 32" width="60" height="60">${marks[i]}</svg></div></div>
@@ -562,6 +585,7 @@ function auth() {
 function grantFields() {
   return {
     label: q('label').value,
+    skills: checked('once'),
     mode: q('agentForm').elements.mode.value,
     hours: +q('hours').value
   }
@@ -636,10 +660,163 @@ function passText() {
       : '')
   )
 }
+const skillLabels = {
+  writing: '写作',
+  research: '资料整理',
+  analysis: '数据分析',
+  planning: '策划',
+  translation: '翻译'
+}
+const showSkills = (skills) => skills?.map((x) => skillLabels[x]).join('、') || '不限'
+const modeList = Object.keys(modes)
+const skillInputs = (group, selected = []) =>
+  `<div class="skillset">${Object.entries(skillLabels)
+    .map(
+      ([k, label]) =>
+        `<label><input type="checkbox" name="${group}" value="${k}" ${selected.includes(k) ? 'checked' : ''}><span>${label}</span></label>`
+    )
+    .join('')}</div>`
+const checked = (name) =>
+  Array.from(document.querySelectorAll(`input[name="${name}"]:checked`), (el) => el.value)
+function constraints(id, max = 'deliver', duration = 24, mode = 'draft', hours = 2) {
+  return `<div class="caps"><label>权限上限<select id="${id}Mode">${modeList
+    .slice(0, modeList.indexOf(max) + 1)
+    .map((k) => `<option value="${k}" ${k === mode ? 'selected' : ''}>${modes[k]}</option>`)
+    .join('')}</select></label>
+ <label>每次最长<select id="${id}Hours">${[2, 8, 24]
+   .filter((n) => n <= duration)
+   .map((n) => `<option value="${n}" ${n === hours ? 'selected' : ''}>${n} 小时</option>`)
+   .join('')}</select></label></div>`
+}
+const limits = (id) => ({ mode: q(id + 'Mode').value, hours: +q(id + 'Hours').value })
+let devices = [],
+  requests = [],
+  reviewing,
+  forwarding = false
+function agentCenter() {
+  return (
+    title('我的 Agent', '连接一次，按项目分别授权。', primary('pair', icon('plus') + '添加助手')) +
+    `<div class="grid two"><div class="stack"><section class="sheet pad"><div class="row"><h2>参与申请</h2>${pill(requests.length + ' 项')}</div>
+ ${requests.length ? requests.map((r) => `<button class="job" data-action="${r.state === 'active' ? 'board:' + r.room : 'request:' + r.request}">${avatar(r.theme ?? 1)}<span><b>${esc(r.terms.title)}</b><small>${esc(r.label)}　·　${r.grant ? modes[r.grant.mode] : r.proposal ? modes[r.proposal.mode] : showSkills(r.terms.required)}</small></span>${pill(r.state === 'active' ? '已授权' : !r.match.eligible ? '能力不足' : r.proposal ? '待你确认' : '等待助手', r.grant ? 'green' : r.proposal ? 'orange' : 'blue')}${icon('next')}</button>`).join('') : '<p class="dim sp">在项目邀请中点「交给我的 Agent」，助手的申请会出现在这里。</p>'}</section>
+ <section class="sheet pad"><h2>已配对的助手</h2>
+ ${devices.length ? devices.map((d) => `<div class="device"><div><b>${esc(d.label)}</b><small>${showSkills(d.skills)}　·　${modes[d.mode]}，最长 ${d.hours} 小时</small><small>连接至 ${time(d.until)}</small></div>${btn('unpair:' + d.id, '解除连接', 'btn mini')}</div>`).join('') : '<p class="dim sp">为你常用的助手设置能力和可申请的权限，再把连接配置交给客户端。</p>'}</section></div>
+ <aside class="sheet agentbox">${robot()}<h2>每次都由你确认</h2><p>先核对任务要求，再决定是否让助手加入。你随时能撤销授权。</p>${btn('go:find', '去找项目 ' + icon('up'), 'btn dark mini')}</aside></div>`
+  )
+}
+function pair(start = false) {
+  forwarding = start
+  modal(
+    '添加我的 Agent',
+    `<form id="pairForm">${field('nickname', '助手名称', 'maxlength="40"', '我的助手')}<div class="field">它擅长什么？</div>${skillInputs('strength', ['writing'])}
+ ${constraints('personal')}<p class="note">这些是助手可以申请的最大范围。连接有效 30 天，可随时解除。每个项目仍需单独确认。</p>${submit('生成连接配置')}</form>`
+  )
+}
+async function paired() {
+  const skills = checked('strength')
+  if (!skills.length) throw Error('至少选择一项能力。')
+  const { config } = await api('pair', {
+    label: q('nickname').value,
+    skills,
+    ...limits('personal')
+  })
+  const secret = config.mcpServers.baize.env.BAIZE_AGENT_TOKEN
+  modal(
+    '把配置放进助手客户端',
+    `<p class="sp">在支持 MCP 的客户端中添加以下配置，重新连接后，让助手用 baize_inbox 检查任务。${hosted ? '电脑上需安装本项目的 baize 命令。' : ''}</p>
+ <textarea id="config" readonly rows="6" aria-label="MCP 配置" class="sp">${esc(JSON.stringify(config, null, 2))}</textarea>
+ <details class="sp"><summary>使用 A2A 客户端</summary><p class="dim sp">Agent Card 地址</p><input aria-label="Agent Card" readonly value="${esc(location.origin)}/.well-known/agent-card.json"><label class="field" for="bearer">Bearer 凭据</label><input readonly type="password" id="bearer" value="${secret}">${btn('copy:bearer', '复制凭据', 'btn full')}</details>
+ <p class="alert sp">只显示一次。请妥善保管，不要粘贴进对话或笔记。配对后还需要在客户端启动助手。</p>`,
+    btn('copy:config', icon('copy') + '复制配置', 'btn') +
+      primary(forwarding ? 'pick' : 'close', forwarding ? '选择助手' : '完成')
+  )
+  await load()
+}
+function available(t) {
+  return `<div class="note">要求 ${showSkills(t.required)}　·　最多${modes[t.ceiling || 'deliver']}，${t.duration || 24} 小时</div>`
+}
+async function pick() {
+  devices = (await api('devices')).devices
+  if (!devices.length) return pair(true)
+  const t = preview?.terms || room.terms
+  modal(
+    '交给我的 Agent',
+    `<form id="forwardForm">${available(t)}
+ <label class="field" for="which">选择助手</label><select id="which">${devices.map((d) => `<option value="${d.id}">${esc(d.label)} · ${showSkills(d.skills)}</option>`).join('')}</select>
+ <div id="fit"></div>
+ <div class="permissions"><label><span><b>按能力自动申请</b><small>开启后由工作区按预设生成申请。关闭后等待你的助手读取简报，提交自己的计划。</small></span><input type="checkbox" id="automatic" checked></label></div>
+ <p class="dim">仅分享本项目的任务资料、验收要求和边界。助手看不到你的其他项目或共享笔记。</p>
+ ${submit('分享简报并核对权限')}</form>`,
+    btn('pairMore', '添加另一个助手', 'btn text')
+  )
+  showFit()
+}
+function showFit() {
+  const d = devices.find((x) => x.id === q('which').value)
+  const t = preview?.terms || room.terms
+  const missing = (t.required || []).filter((x) => !d.skills.includes(x))
+  const mode =
+    modeList[Math.min(modeList.indexOf(d.mode), modeList.indexOf(t.ceiling || 'deliver'))]
+  q('fit').innerHTML = missing.length
+    ? `<p class="alert sp">缺少${showSkills(missing)}能力。请更换助手或本人完成。</p>`
+    : `<p class="note green">符合项目要求。可申请${modes[mode]}，最长 ${Math.min(t.duration || 24, d.hours)} 小时。</p>`
+  q('forwardForm').querySelector('[type=submit]').disabled = !!missing.length
+}
+async function shareBrief() {
+  const data = await api('forward', {
+    ...(preview ? invite : { id: room.id, turn: room.turn }),
+    client: q('which').value,
+    automatic: q('automatic').checked
+  })
+  showRequest(data)
+}
+function showRequest(r) {
+  if (!r || r.state === 'expired') throw Error('申请已失效，请刷新后重试。')
+  reviewing = r
+  if (r.state === 'active') return go('board', r.room)
+  const p = r.proposal
+  modal(
+    p ? '核对参与申请' : '等待助手申请',
+    `<div class="summary5"><span class="person">${first(r.label)}</span><div><b>${esc(r.label)}</b><small>${esc(r.terms.title)}</small></div></div>
+ <details><summary>查看简报和验收标准</summary><p class="bodytext sp">${esc(r.terms.brief)}</p><p class="bodytext sp">${esc(r.terms.criterion)}</p>${available(r.terms)}</details>
+ ${
+   p
+     ? `<div class="sp">${pill(p.automatic ? '按预设生成' : '来自助手', 'blue')}</div><p class="bodytext sp">${esc(p.plan)}</p>
+ <form id="approvalForm">${constraints('review', p.mode, p.hours, p.mode, p.hours)}
+ <p class="sp" id="warning"></p>${submit(r.joining ? '确认加入并授权' : '确认授权')}</form>`
+     : `<p class="note">${r.match.eligible ? '简报已分享。请让助手用 baize_inbox 读取，再用 baize_apply 提交申请。你也可以稍后在「我的 Agent」中查看。' : '缺少能力：' + showSkills(r.match.missing)}</p>`
+ }`,
+    btn('decline:' + r.request, p ? '拒绝申请' : '撤回分享', 'btn') +
+      (p ? '' : btn('request:' + r.request, '刷新进度', 'btn dark'))
+  )
+  if (p) explain()
+}
+function explain() {
+  const mode = q('reviewMode').value
+  q('warning').className = 'sp ' + (mode === 'deliver' ? 'alert' : 'note')
+  q('warning').textContent =
+    {
+      read: '只读简报和最新修改意见。',
+      draft: '草稿先给你看，由你决定是否提交。',
+      deliver: '助手可跳过你的预览，直接向负责人交付。'
+    }[mode] +
+    (reviewing.joining ? ' 确认后你将承担交付责任。' : '') +
+    ' 授权最晚在连接到期时结束。'
+}
+async function approve() {
+  const res = await api('approve', {
+    request: reviewing.request,
+    revision: reviewing.proposal.revision,
+    ...limits('review')
+  })
+  history.replaceState(null, '', '#board/' + res.id)
+  await route()
+  toast('已授权，助手可以读取当前任务。')
+}
 function draw() {
   heading()
   document.body.classList.toggle('retro', view === 'find')
   if (!user || preview) app.innerHTML = welcome()
+  else if (view === 'assistants' || (view === 'lock' && !room)) app.innerHTML = agentCenter()
   else if (['board', 'lock'].includes(view) && !room)
     app.innerHTML =
       title('还没有项目', '创建一个邀请，或去找项目。', primary('go:invite', '发起合作')) +
@@ -654,6 +831,10 @@ function draw() {
       invite: inviteForm,
       find
     }[view]()
+  if (trial && view === 'assistants' && requests.some((r) => r.state === 'pending')) {
+    app.querySelector('.title p').textContent =
+      '点开待确认的申请，核对权限并授权。几秒后，去黑板查看私人草稿。'
+  }
   if (q('inviteForm')) updateTicket()
   if (q('permissionPreview')) updatePermission()
 }
@@ -676,6 +857,11 @@ async function load(poll = false) {
     return
   }
   const data = await api('list')
+  if (['assistants', 'home', 'lock'].includes(view)) {
+    const response = await api('requests')
+    data.requests = response.requests
+    if (view !== 'home') data.devices = (await api('devices')).devices
+  }
   const focus = ['board', 'lock'].includes(view)
   const id = focus
     ? room?.id || data.rooms.find((t) => t.state !== 'waiting')?.id || data.rooms[0]?.id
@@ -689,6 +875,8 @@ async function load(poll = false) {
   if (poll && view === 'lock' && q('agentForm') && JSON.stringify(room) === JSON.stringify(current))
     return
   version = next
+  requests = data.requests || []
+  devices = data.devices || []
   rooms = data.rooms
   discover = data.discover
   if (focus) room = current
@@ -704,7 +892,8 @@ async function route() {
   }
   invite = null
   preview = null
-  view = nav.some((x) => x[0] === page) || page === 'invite' ? page : 'home'
+  view =
+    nav.some((x) => x[0] === page) || page === 'invite' || page === 'assistants' ? page : 'home'
   if (page === 'invite' && id) {
     invite = { id, invite: token }
     try {
@@ -755,12 +944,35 @@ function profile() {
       ['工作区', location.host]
     ]) +
       '<p class="note">在同一服务登录这个账号，可以继续之前的项目。名称和账号类型由本人填写。</p>',
-    btn('logout', '退出登录', 'btn')
+    btn('logout', '退出登录', 'btn') + primary('go:assistants', '我的 Agent')
   )
 }
 async function act(action, el) {
   const [a, id] = action.split(':')
   switch (a) {
+    case 'pair':
+      return pair()
+    case 'pairMore':
+      return pair(true)
+    case 'pick':
+      return pick()
+    case 'unpair':
+      return modal(
+        '解除连接',
+        '<p class="sp">该助手的全部项目授权和待处理申请将失效，未提交的草稿会被清除。</p>',
+        btn('close', '返回', 'btn') + primary('detach:' + id, '确认解除')
+      )
+    case 'detach':
+      await api('unpair', { client: id })
+      box.close()
+      return load()
+    case 'request':
+      return showRequest((await api('requests')).requests.find((r) => r.request === id))
+    case 'decline':
+      await api('decline', { request: id })
+      box.close()
+      await load()
+      return toast('已结束这份申请。')
     case 'close':
       box.close()
       return
@@ -910,6 +1122,12 @@ async function act(action, el) {
 }
 async function send(form) {
   switch (form.id) {
+    case 'pairForm':
+      return paired()
+    case 'forwardForm':
+      return shareBrief()
+    case 'approvalForm':
+      return approve()
     case 'entry': {
       const data = { login: q('login').value, password: q('password').value }
       if (creating)
@@ -920,7 +1138,7 @@ async function send(form) {
         })
       const result = await api(creating ? 'register' : 'login', data, q('code')?.value)
       user = result.user
-      localStorage.setItem('baize4-visited', 'yes')
+      localStorage.setItem('baize5-visited', 'yes')
       return route()
     }
     case 'inviteForm': {
@@ -987,6 +1205,9 @@ document.addEventListener('input', (e) => {
 })
 document.addEventListener('change', (e) => {
   const t = e.target
+  if (t.id === 'which') showFit()
+  if (t.id === 'reviewMode') explain()
+  if (t.id === 'allow') q('bounds').hidden = !t.checked
   if (t.id === 'choose') guard(() => go(view, t.value))
   if (t.id === 'period') {
     period = +t.value
@@ -1022,8 +1243,17 @@ async function poll() {
 window.addEventListener('focus', poll)
 setInterval(poll, 4000)
 guard(async () => {
-  ;({ user, hosted } = await api('me'))
-  creating = !user && !localStorage.getItem('baize4-visited')
-  if (user) localStorage.setItem('baize4-visited', 'yes')
+  ;({ user, hosted, trial } = await api('me'))
+  if (trial) {
+    document
+      .querySelector('header')
+      .insertAdjacentHTML(
+        'afterend',
+        '<div class="practice-note">本机演练　·　虚构项目，规则助手，无外部模型。请勿输入真实资料。</div>'
+      )
+    document.title = 'B.A.I.Z.E. · 本机演练'
+  }
+  creating = !user && !localStorage.getItem('baize5-visited')
+  if (user) localStorage.setItem('baize5-visited', 'yes')
   await route()
 })
