@@ -1,6 +1,6 @@
 # Beta 1.3 · Multi-agent work on a shared board · 共享黑板上的多方协作
 
-**Proposed · 未发布**　[Release history](../../CHANGELOG.md) · [Previous proposal](beta-1.2.md) · [Plan v1](../plan-v1.zh-CN.md)
+[Implementation and test record · 开发与验收记录](../versions/beta-1.3.md)　[Release history](../../CHANGELOG.md) · [Previous proposal](beta-1.2.md) · [Plan v1](../plan-v1.zh-CN.md)
 
 A researcher, a designer and a reviewer bring their own assistants to one project. A shared board tracks the question, evidence, disagreement and approved result. Direct requests between assistants carry only the scope needed for that exchange.
 

@@ -12,7 +12,7 @@ try {
 } catch (error) {
   if (error.code !== 'EADDRINUSE') throw error
   const response = await fetch(url, { signal: AbortSignal.timeout(3000), redirect: 'error' })
-  if (!response.ok || response.headers.get('x-baize-workspace') !== '1.2.0-beta.1')
+  if (!response.ok || response.headers.get('x-baize-workspace') !== '1.3.0-beta.1')
     throw Error('Another application is on port 4190.')
   console.log('B.A.I.Z.E. is already running.')
 }

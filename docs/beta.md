@@ -12,6 +12,10 @@
 
 面试试作用脱敏样例。外包交接要保留原截止时间，原交付人和接手人都要确认。企业账号映射和 Slack 回执按钮由宿主服务接入。见[配置与隔离验收](versions/beta-1.2.md)。
 
+## 演练多方协作
+
+源码目录运行 `npm run demo:team`，查看三项工作、交接、总花费和最终验收版本。便携包可在解压目录运行 `runtime\node.exe package\examples\cooperate.js`。接入宿主和迁移到个人记忆见[多方协作与 Boron Context](versions/beta-1.3.md)。
+
 ## 先确定助手在哪个项目工作
 
 在目标项目的目录中运行 `node /absolute/path/to/baize/bin/baize.js personal web`。Windows 可以把项目文件夹拖到 `Start-Personal.cmd` 上。先关掉另一个占用 4191 端口的 Personal 窗口。直接双击时项目是便携包所在目录。

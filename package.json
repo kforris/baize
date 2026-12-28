@@ -1,6 +1,6 @@
 {
   "name": "baize",
-  "version": "1.2.0-beta.1",
+  "version": "1.3.0-beta.1",
   "license": "MIT",
   "repository": "github:kforris/baize",
   "engines": {
@@ -15,6 +15,7 @@
     ".dockerignore",
     "compose.yaml",
     "scripts/check-native.mjs",
+    "scripts/check-boron.mjs",
     "src",
     "bin",
     "schemas",
@@ -35,6 +36,8 @@
     "./adapter": "./src/personal/sources.js",
     "./workspace": "./src/workspace/sdk.js",
     "./resident": "./src/workspace/resident.js",
+    "./cooperation": "./src/workspace/cooperation.js",
+    "./boron": "./src/workspace/boron.js",
     "./enterprise": "./src/workspace/enterprise.js",
     "./slack": "./src/workspace/slack.js",
     "./plugin": "./src/workspace/plugin.js"
@@ -50,6 +53,8 @@
     "zod"
   ],
   "scripts": {
+    "demo:team": "node examples/cooperate.js",
+    "check:boron": "node scripts/check-boron.mjs",
     "check:native": "node scripts/check-native.mjs",
     "personal": "node bin/baize.js personal web",
     "web": "node bin/baize.js web",

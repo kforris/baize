@@ -65,7 +65,7 @@ export async function listen({
       res.end(JSON.stringify(data))
     }
     res.setHeader('Cache-Control', 'no-store')
-    res.setHeader('X-Baize-Workspace', '1.2.0-beta.1')
+    res.setHeader('X-Baize-Workspace', '1.3.0-beta.1')
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader(

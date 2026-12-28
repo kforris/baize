@@ -5,11 +5,15 @@
 
 *The infrastructure for intelligent organizations.*
 
-[English](README.md) · [协议与状态机](docs/protocol.md) · [版本沿革](CHANGELOG.md) · [后续规划](CHANGELOG.md#proposals) · [接入手册](docs/setup.md) · [安全边界](SECURITY.md) · [下载](https://github.com/kforris/baize/releases)
+[English](README.md) · [协议与状态机](docs/protocol.md) · [版本沿革](CHANGELOG.md) · [原始规划](CHANGELOG.md#proposals) · [接入手册](docs/setup.md) · [安全边界](SECURITY.md) · [下载](https://github.com/kforris/baize/releases)
 
 你可以让助手直接改代码、跑测试，发布前先问你。换个工具，只要接入了同一份本地规则，得到的答复就一样。工具自行决定是否拦截操作。到了共享黑板，工作台会在起草和交付时再次核验授权。
 
 在当前源码中运行 `npm ci --ignore-scripts` 和 `npm run personal`。参见[试用手册](docs/beta.md)和[逐版验收记录](CHANGELOG.md#development-records)。
+
+## 从源码试用 Beta 1.3
+
+运行 `npm run demo:team`，看三个本地助手如何分配 8 分预算并在换人后交付。[示例](examples/cooperate.js)无需账号。个人使用先看[客户端接入](docs/versions/beta-1.1.md)。接入企业服务时看[邀请与验收](docs/versions/beta-1.2.md)。[协作指南](docs/versions/beta-1.3.md)说明如何把一条经验带到 Boron Context。
 
 ## Beta 1.0 历史下载与已知问题
 

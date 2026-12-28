@@ -12,6 +12,10 @@ Tell Personal once that your assistant can edit code and run tests but needs to 
 
 For this checkout, start with `npm ci --ignore-scripts` and `npm run personal`. Read the [development records](CHANGELOG.md#development-records) for changes and test limits.
 
+## Beta 1.3 from source
+
+Run `npm run demo:team` to see three local assistants share an eight-cent budget and hand the work to another person. The [example](examples/cooperate.js) runs without credentials. Use [client setup](docs/versions/beta-1.1.md) for personal rules, [enterprise review](docs/versions/beta-1.2.md) for a server integration, and [the collaboration guide](docs/versions/beta-1.3.md) to stage a lesson in Boron Context.
+
 ## Beta 1.0 archive and known issues
 
 [Windows x64 ZIP](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/Baize-1.0.0-beta.1-Windows-x64.zip) · [Self-hosted Linux amd64 kit](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/Baize-1.0.0-beta.1-Self-hosted.zip) · [Checksums](https://github.com/kforris/baize/releases/download/v1.0.0-beta.1/SHA256SUMS.txt)
