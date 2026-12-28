@@ -4,6 +4,10 @@
 
 从源码运行时，先用 Node.js 22.16 或更新的 22 系列执行 `npm ci --ignore-scripts`。离线 tgz 解开后进入 `package` 目录，依赖已随包提供。请保留完整目录。
 
+## 快速接入与单次批准
+
+在要工作的项目目录运行 `node /absolute/path/to/baize/bin/baize.js setup` 查看项目根目录和可用客户端。加上 `codex --apply` 或 `opencode --apply` 注册只读规则查询。保留安装目录。接入已有工作台的助手请用 `connect` 和 `BAIZE_PERSONAL_GUARD=1`。支持 MCP 表单的客户端可以在原对话中选 `once` 继续一次，`revise` 退回修改，`cancel` 取消。[查看接入范围与验证记录](versions/beta-1.1.md)。
+
 ## 先确定助手在哪个项目工作
 
 在目标项目的目录中运行 `node /absolute/path/to/baize/bin/baize.js personal web`。Windows 可以把项目文件夹拖到 `Start-Personal.cmd` 上。先关掉另一个占用 4191 端口的 Personal 窗口。直接双击时项目是便携包所在目录。

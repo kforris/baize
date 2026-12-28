@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
-import { workspaceChecks } from '../personal/operations.js'
+import { resumeOnce, promptClient } from '../personal/resume.js'
 import { personal } from '../personal/core.js'
 import { sha256 } from '../identity.js'
 import { commands } from './hub.js'
@@ -18,7 +18,7 @@ export async function connect() {
   const paired = process.env.BAIZE_PAIRED === '1'
   const id = paired ? undefined : digest.parse(process.env.BAIZE_ROOM)
   const token = digest.parse(process.env.BAIZE_AGENT_TOKEN)
-  const server = new McpServer({ name: 'baize-workspace', version: '1.0.1-beta.1' })
+  const server = new McpServer({ name: 'baize-workspace', version: '1.1.0-beta.1' })
   const local = process.env.BAIZE_PERSONAL_GUARD === '1' ? personal() : null
   if (local) server.server.onclose = local.close
   function tool(action, description, fields) {
@@ -33,37 +33,41 @@ export async function connect() {
           openWorldHint: true
         }
       },
-      async (args) => {
+      async (args, extra) => {
         try {
-          if (local && action !== 'withdraw') {
-            const checks = workspaceChecks(local.check, action, args, {
-              id,
-              agent: sha256(base + '/' + token)
-            })
-            for (const {
-              input: { action: operation },
-              effect
-            } of checks.sort((a, b) => Number(b.effect === 'deny') - Number(a.effect === 'deny'))) {
-              if (effect !== 'allow')
-                return {
-                  isError: true,
-                  content: [
-                    {
-                      type: 'text',
-                      text: 'Personal: ' + operation + ' ' + effect + '. No request sent.'
-                    }
-                  ]
-                }
+          const request = () => ({
+            action,
+            args: inputSchema.parse(args),
+            origin: base,
+            id,
+            agent: sha256(base + '/' + token),
+            recipient: args.request || id || 'inbox',
+            cost: 0
+          })
+          async function send(req) {
+            const response = await fetch(
+              req.origin + (paired ? '/api/native/' : '/api/agent/') + req.action,
+              {
+                method: 'POST',
+                redirect: 'error',
+                signal: AbortSignal.any([extra.signal, AbortSignal.timeout(10000)]),
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+                body: JSON.stringify({ ...req.args, id: req.id })
+              }
+            )
+            return {
+              isError: !response.ok,
+              content: [{ type: 'text', text: await response.text() }]
             }
           }
-          const response = await fetch(base + (paired ? '/api/native/' : '/api/agent/') + action, {
-            method: 'POST',
-            redirect: 'error',
-            signal: AbortSignal.timeout(10000),
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-            body: JSON.stringify({ ...inputSchema.parse(args), id })
-          })
-          return { isError: !response.ok, content: [{ type: 'text', text: await response.text() }] }
+          if (!local || action === 'withdraw') return await send(request())
+          return await resumeOnce(
+            local,
+            request,
+            promptClient(server.server, extra.signal),
+            send,
+            extra.signal
+          )
         } catch {
           return {
             isError: true,

@@ -11,6 +11,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 const home = mkdtempSync(join(tmpdir(), 'baize-opencode-'))
 const cwd = join(home, 'project')
 mkdirSync(cwd)
+mkdirSync(join(home, 'codex'))
 const env = {
   PATH: process.env.PATH,
   SystemRoot: process.env.SystemRoot,
@@ -19,12 +20,13 @@ const env = {
   TMP: home,
   USERPROFILE: home,
   HOME: home,
+  CODEX_HOME: join(home, 'codex'),
   XDG_CONFIG_HOME: join(home, 'config'),
   XDG_DATA_HOME: join(home, 'data'),
   XDG_CACHE_HOME: join(home, 'cache'),
   XDG_STATE_HOME: join(home, 'state'),
   OPENCODE_DISABLE_AUTOUPDATE: 'true',
-  BAIZE_PERSONAL_HOME: join(home, 'personal'),
+  BAIZE_PERSONAL_HOME: join(home, 'custom'),
   OPENCODE_PASSWORD: randomUUID(),
   OPENCODE_FLAGS: 'mcp_apps'
 }
@@ -37,6 +39,64 @@ const cli = (...args) =>
     windowsHide: true,
     stdio: 'pipe'
   })
+import { installed } from '../src/personal/setup.js'
+async function checkCodex() {
+  const [cmd, ...pre] = installed('codex')
+  const child = spawn(cmd, [...pre, 'app-server'], { cwd, env, windowsHide: true, stdio: 'pipe' })
+  const closed = once(child, 'close')
+  child.stderr.resume()
+  let seq = 0
+  const lines = createInterface({ input: child.stdout })
+  const call = (method, params) =>
+    new Promise((ok, fail) => {
+      const id = ++seq
+      const timeout = setTimeout(() => fail(Error('Timeout ' + method)), 18000)
+      const read = (line) => {
+        const r = JSON.parse(line)
+        if (r.id !== id || r.method) return
+        clearTimeout(timeout)
+        lines.off('line', read)
+        if (r.error) fail(Error(method + ' ' + r.error.message.slice(0, 240)))
+        else ok(r.result)
+      }
+      lines.on('line', read)
+      child.stdin.write(JSON.stringify({ id, method, params }) + '\n')
+    })
+  try {
+    await call('initialize', {
+      clientInfo: { name: 'baize_check', version: '1' },
+      capabilities: { experimentalApi: true }
+    })
+    child.stdin.write('{"method":"initialized"}\n')
+    const { thread } = await call('thread/start', {
+      cwd,
+      ephemeral: true,
+      approvalPolicy: 'never',
+      sandbox: 'read-only'
+    })
+    for (const [action, expected] of Object.entries({
+      edit: 'allow',
+      test: 'allow',
+      publish: 'ask'
+    })) {
+      const reply = await call('mcpServer/tool/call', {
+        threadId: thread.id,
+        server: 'baize',
+        tool: 'baize_check',
+        arguments: { action }
+      })
+      const result = JSON.parse(reply.content[0].text)
+      assert.equal(result.effect, expected)
+      assert.equal(result.projectName, 'project')
+      console.log('Codex', action, result.effect)
+    }
+  } finally {
+    child.stdin.end()
+    await Promise.race([closed, wait(3000, undefined, { ref: false })])
+    if (child.exitCode === null) child.kill()
+    await closed
+  }
+}
 async function trial() {
   const srv = spawn('opencode', ['serve', '--stdio', '--hostname', '127.0.0.1', '--port', '0'], {
     cwd,
@@ -118,7 +178,27 @@ try {
       })
     )
   preview(preview().review)
-  cli('mcp', 'add', 'baize', '--', process.execPath, bin, 'personal', 'mcp')
+  const configure = (...args) =>
+    JSON.parse(
+      execFileSync(process.execPath, [bin, 'setup', ...args], {
+        env,
+        cwd,
+        encoding: 'utf8',
+        windowsHide: true
+      })
+    )
+  const { clients } = configure()
+  for (const name of ['codex', 'opencode']) {
+    if (!clients.includes(name) && name === 'codex') {
+      console.log('SKIP Codex CLI missing')
+      continue
+    }
+    const start = Date.now()
+    assert.equal(configure(name, '--apply').changed, true)
+    assert.equal(configure(name, '--apply').changed, false)
+    console.log(name, 'registered and rechecked in ms', Date.now() - start)
+  }
+  if (clients.includes('codex')) await checkCodex()
   await trial()
   await trial()
   console.log('PASS OpenCode native MCP calls before and after restart')

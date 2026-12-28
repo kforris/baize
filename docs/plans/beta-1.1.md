@@ -1,6 +1,6 @@
 # Beta 1.1 · Approval in the original conversation · 在原对话中完成批准
 
-**Proposed · 未发布**　[Release history](../../CHANGELOG.md) · [Previous proposal](beta-1.0.1.md)
+[Implementation and test record · 开发与验收记录](../versions/beta-1.1.md)　[Release history](../../CHANGELOG.md) · [Previous proposal](beta-1.0.1.md)
 
 A contributor tells an assistant to edit and test freely, then wait for permission before publishing. The same preference follows the person into another connected client. A second project can impose a narrower rule.
 
