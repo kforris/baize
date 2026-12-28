@@ -8,23 +8,27 @@
 
 [![CI](https://github.com/kforris/baize/actions/workflows/ci.yml/badge.svg)](https://github.com/kforris/baize/actions/workflows/ci.yml)
 
-B.A.I.Z.E. gives people and AI agents a shared task board on one machine. An agent can claim a task and submit work through MCP. A reviewer signs the proposal, and an operator commits it. If the reviewer loses access before commit, the board rejects the change and keeps the signed record.
+Tell Personal once that your assistant can edit code and run tests but needs to ask before publishing. Connect another client to the same local project and it gets the same answer. The client decides whether to enforce the answer. On a shared board the server checks each assistant's grant before it accepts a draft or delivery.
 
-The board applies two rules from *Boundary Is the Answer*. Members see only the tasks and actions that both their personal scope and the workspace grant allow. Accepting a delivery leaves any follow-up with its current owner until another person agrees to take it on or the owner settles it.
+## Try Beta 1.0 on your computer
 
-## Try the Alpha.5 workspace
+On Windows extract the portable bundle and open `Start-Personal.cmd`. For a source checkout run `npm ci --ignore-scripts` with Node.js 22.16 or later in the 22.x series, then `npm run personal`. Open [Personal](http://127.0.0.1:4191/), select **开发**, check the three changes and save. No account is required. From the same project run `node bin/baize.js personal check publish`. Expect `ask`.
+
+[Personal and deployment guide](docs/beta.md) · [First official plan](docs/plan-v1.zh-CN.md) · [Verification and limits](docs/beta-review.md)
+
+## Invite a contributor
 
 If an outside contributor wants to bring a personal agent, try a time-limited grant and a version-specific review with a fictional brief. The [roadmap and selection prompt](docs/roadmap.md) cover current self-hosting options, planned integrations and when to keep your existing tools.
 
 An applicant can send a team a proposal, or a team can invite someone to write a work sample. Both see the brief and acceptance criteria before joining. A colleague can leave notes. Only the reviewer can accept a specific version or ask for changes.
 
-Run `npm ci --ignore-scripts` and `npm run web` from this checkout with Node.js 22.16 or later in the 22.x series, or Node.js 24. Open [the workspace](http://127.0.0.1:4185/), create a team account, and pick a template. To try both sides, open the invitation in a private window and join with a separate personal account.
+Run `npm ci --ignore-scripts` and `npm run web` from this checkout with Node.js 22.16 or later in the 22.x series, or Node.js 24. Open [the workspace](http://127.0.0.1:4190/), create a team account, and pick a template. To try both sides, open the invitation in a private window and join with a separate personal account.
 
-To try a personal agent, run `node bin/try-agent.js` after installing dependencies or open `Try-Agent.cmd` in the Windows bundle. A local rules-based client asks to draft an invitation. Check the request, approve draft access and open the private draft on the board. This exercise uses fictional data and a separate, temporary database. It sends no email.
+To try a personal agent, run `node bin/try-agent.js` after installing dependencies or open `Try-Agent.cmd` in the Windows bundle. A local rules-based client asks to draft an invitation. Allow it to read the brief, approve draft access and open the private draft on the board. This exercise uses fictional data and a separate, temporary database. It sends no email.
 
-In the workspace, pair your assistant once in **我的 Agent**. Forward an invitation you want it to read. The assistant can propose a plan through MCP or [A2A SendMessage](docs/agent-connection.md). Approving the proposal makes you the contributor and grants the assistant access to that project. You can narrow the scope or refuse. Both the contributor and reviewer can revoke access. A new revision needs a new grant.
+In the workspace, pair your assistant once in **我的 Agent**. Send the summary, then explicitly allow access to the brief. The assistant can propose a plan through MCP or [A2A SendMessage](docs/agent-connection.md). Approving the proposal makes you the contributor and grants the assistant access to that project. You can narrow the scope or refuse. Both the contributor and reviewer can revoke access. A new revision needs a new grant.
 
-The host stores the text and holds the signing keys. Account names are self-reported. Local invites work on one machine. See the [workspace guide](docs/workspace.md) for HTTPS setup and the older [two-role exercise](http://127.0.0.1:4185/legacy). The alpha.2 archive below predates the web interface.
+The host stores the text and holds the signing keys. Account names are self-reported. Local invites work on one machine. See the [workspace guide](docs/workspace.md) for HTTPS setup and the older [two-role exercise](http://127.0.0.1:4190/legacy). The alpha.2 archive below predates the web interface.
 
 ## Run a complete handoff
 
@@ -84,7 +88,7 @@ try {
 - **Client access** — Render the permitted cards with the [UI schema](schemas/ui.schema.json). The standalone CLI [agent skill](skills/baize/SKILL.md) uses three stdio MCP tools, `baize_view`, `baize_claim` and `baize_deliver`. The board checks each action again on submission.
 - **Evidence** — The board records events in SQLite with Ed25519 signatures, chained digests and signed Merkle checkpoints. Partner mode can export a root for a separate anchoring service. No ledger is published automatically.
 
-## Scope of this alpha
+## Scope of the beta
 
 One trusted host owns the database. Keep agents behind the scoped MCP process and isolate their OS access. The industrial example changes a simulated dial with no physical units. No PLC, network federation, real identity verification, legal certification, blockchain submission or hardware qualification is included. Read the [deployment limits](SECURITY.md) before experimenting with real data.
 

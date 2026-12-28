@@ -38,7 +38,7 @@ async function json(request) {
 export async function listen({
   root,
   trialSession,
-  port = 4185,
+  port = 4190,
   origin,
   createCode,
   tls,
@@ -65,7 +65,7 @@ export async function listen({
       res.end(JSON.stringify(data))
     }
     res.setHeader('Cache-Control', 'no-store')
-    res.setHeader('X-Baize-Workspace', 'alpha.5')
+    res.setHeader('X-Baize-Workspace', 'beta.1')
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader(
@@ -114,7 +114,7 @@ export async function listen({
       let result
       if (team) {
         const op = action.slice(5)
-        const cookie = 'baize5_' + (new URL(base).port || '443')
+        const cookie = 'baizeBeta1_' + (new URL(base).port || '443')
         const session = req.headers.cookie
           ?.split(/;\s*/)
           .find((s) => s.startsWith(cookie + '='))
@@ -203,7 +203,7 @@ export async function listen({
 
 export async function start() {
   const server = await listen({
-    port: Number(process.env.BAIZE_PORT || 4185),
+    port: Number(process.env.BAIZE_PORT || 4190),
     bind: process.env.BAIZE_BIND,
     tls:
       process.env.BAIZE_TLS_CERT || process.env.BAIZE_TLS_KEY
@@ -214,7 +214,7 @@ export async function start() {
         : undefined,
     origin: process.env.BAIZE_ORIGIN,
     createCode: process.env.BAIZE_CREATE_CODE,
-    root: process.env.BAIZE_HOME || join(homedir(), '.baize', 'workspace-v5')
+    root: process.env.BAIZE_HOME || join(homedir(), '.baize', 'workspace-beta1')
   })
   console.log(
     'B.A.I.Z.E.  ' + (process.env.BAIZE_ORIGIN || 'http://127.0.0.1:' + server.address().port) + '/'

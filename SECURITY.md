@@ -1,6 +1,6 @@
 # Security and deployment limits
 
-This alpha is for offline evaluation with synthetic data. It has no safety certification, evidence-admissibility guarantee or production access-control assurance. Never connect the simulator to an actuator. Do not use it to authorize payment, signing, external disclosure or a physical change.
+This beta is for offline evaluation with synthetic data. It has no safety certification, evidence-admissibility guarantee or production access-control assurance. Never connect the simulator to an actuator. Do not use it to authorize payment, signing, external disclosure or a physical change.
 
 ## Trust model
 
@@ -10,6 +10,12 @@ This alpha is for offline evaluation with synthetic data. It has no safety certi
 - Vault files use scrypt and AES-256-GCM. A compromised host can read process memory or environment variables. Use a distinct low-privilege agent account and secret injection. A vault is not an operating system sandbox. Do not execute model-provided paths or token modules. Private token support is experimental.
 - Scope checks protect the exposed operations. They cannot revoke a copy already disclosed, infer identity, prevent misuse of a separately authorized tool, or prove a human saw a display. The agent-facing interface never offers approval tools. The host must enforce independent human consent.
 - Use an independent verifier for exported checkpoints. Never treat a receipt, signed hash or anchor as a business acceptance. No public network, blockchain or device call is made by the demo.
+
+## Local and hosted access
+
+Personal trusts programs running as the same OS user. Its loopback UI checks browser origin. Agents with unrestricted filesystem or shell access can bypass it. A configuration file selected for preview is sent to the local process. Prefer sanitized copies. The server holds the signing keys for web accounts. A display name and a self-declared role do not verify employment.
+
+Keep the data volume and snapshots private. A snapshot contains the host key and password verifiers. Its manifest detects accidental changes. It cannot authenticate the operator. Restoring an older snapshot can bring back accounts and memberships. Reconcile them offline before reopening access. Rotate the enrollment code and keep rollback evidence independently.
 
 ## Reporting
 

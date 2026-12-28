@@ -1,6 +1,6 @@
 {
   "name": "baize",
-  "version": "0.1.0-alpha.5",
+  "version": "1.0.0-beta.1",
   "license": "MIT",
   "repository": "github:kforris/baize",
   "engines": {
@@ -11,6 +11,9 @@
   },
   "files": [
     "index.js",
+    "Dockerfile",
+    ".dockerignore",
+    "compose.yaml",
     "src",
     "bin",
     "schemas",
@@ -42,6 +45,7 @@
     "zod"
   ],
   "scripts": {
+    "personal": "node bin/baize.js personal web",
     "web": "node bin/baize.js web",
     "test": "node --test",
     "demo": "node bin/baize.js demo",

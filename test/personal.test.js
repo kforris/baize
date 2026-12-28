@@ -59,6 +59,8 @@ test('6A deny wins, a narrower deadline and budget apply, unknown permissions as
 test('6A one approval binds the exact action, project, version and executor and cannot be replayed', (t) => {
   const p = local(t).open(),
     a = { action: 'publish', target: 'release', agent: 'one' }
+  const external = { organization: { rules: { publish: 'ask' } } }
+  assert.throws(() => p.approve(a, external, p.check(a, external).fingerprint))
   const { ticket } = p.approve(a, {}, p.check(a).fingerprint)
   for (const change of [
     { version: '2' },

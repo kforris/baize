@@ -17,7 +17,11 @@ export function openCode(text) {
         ? [{ action, resource: '*', effect: rules }]
         : Object.entries(rules).map(([resource, effect]) => ({ action, resource, effect }))
     )
-  for (const { action, resource, effect } of rows) {
+  for (const { action, resource, effect, ...other } of rows) {
+    if (Object.keys(other).length && effect === 'allow') {
+      result.skipped++
+      continue
+    }
     const v = decision.safeParse(effect)
     if (!v.success) {
       result.skipped++

@@ -3,7 +3,10 @@ import { sha256 } from '../identity.js'
 import { openCode } from './adapter.js'
 import { personal, transfer, templates } from './core.js'
 export async function cli([cmd = 'show', arg, next]) {
-  if (cmd === 'web') return (await import('./server.js')).startPersonal()
+  if (cmd === 'web') {
+    await (await import('./server.js')).startPersonal()
+    return
+  }
   if (cmd === 'mcp') return (await import('./adapter.js')).personalMcp()
   const p = personal()
   try {

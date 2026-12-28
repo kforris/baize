@@ -176,7 +176,11 @@ export function personal({
   function approve(input, context, fingerprint) {
     return transaction(() => {
       const d = check(input, context)
-      if (d.effect !== 'ask' || d.fingerprint !== fingerprint)
+      if (
+        d.effect !== 'ask' ||
+        d.fingerprint !== fingerprint ||
+        d.reasons.some((x) => ['organization', 'task', 'agent'].includes(x.scope))
+      )
         throw Error('Approval is stale or not available')
       const ticket = nonce()
       db.prepare('DELETE FROM approvals WHERE expires<=?').run(Date.now())

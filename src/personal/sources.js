@@ -31,7 +31,7 @@ export function scan(source, text) {
     const doc = JSON.parse(text.replace(/^\uFEFF/, ''))
     if (source === 'mcp') {
       // Deliberately ignore command, args, env, names and URLs. A configured server is not a grant.
-      for (const server of Object.values(doc.mcpServers ?? doc.mcp ?? {})) {
+      for (const server of Object.values(doc.mcpServers ?? doc.mcp?.servers ?? doc.mcp ?? {})) {
         if (server?.disabled || server?.enabled === false) continue
         put('delegate', 'ask')
         if (server.url || server.type === 'remote') put('share', 'ask')

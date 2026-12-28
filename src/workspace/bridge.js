@@ -1,6 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
+import { personal } from '../personal/core.js'
+import { sha256 } from '../identity.js'
 import { commands } from './hub.js'
 import { digest } from '../schema.js'
 
@@ -15,7 +17,9 @@ export async function connect() {
   const paired = process.env.BAIZE_PAIRED === '1'
   const id = paired ? undefined : digest.parse(process.env.BAIZE_ROOM)
   const token = digest.parse(process.env.BAIZE_AGENT_TOKEN)
-  const server = new McpServer({ name: 'baize-workspace', version: '0.1.0-alpha.5' })
+  const server = new McpServer({ name: 'baize-workspace', version: '1.0.0-beta.1' })
+  const local = process.env.BAIZE_PERSONAL_GUARD === '1' ? personal() : null
+  if (local) server.server.onclose = local.close
   function tool(action, description, fields) {
     const inputSchema = z.strictObject(fields)
     server.registerTool(
@@ -30,6 +34,32 @@ export async function connect() {
       },
       async (args) => {
         try {
+          if (local && action !== 'withdraw') {
+            const operations = {
+              draft: ['draft'],
+              deliver: ['deliver'],
+              claim: ['deliver'],
+              apply: ['read', 'share']
+            }[action] ?? ['read']
+            for (const operation of operations) {
+              const { effect } = local.check({
+                action: operation,
+                target: args.request || id || 'inbox',
+                version: args.turn || args.claim || 'current',
+                agent: sha256(base + '/' + token)
+              })
+              if (effect !== 'allow')
+                return {
+                  isError: true,
+                  content: [
+                    {
+                      type: 'text',
+                      text: 'Personal: ' + operation + ' ' + effect + '. No request sent.'
+                    }
+                  ]
+                }
+            }
+          }
           const response = await fetch(base + (paired ? '/api/native/' : '/api/agent/') + action, {
             method: 'POST',
             redirect: 'error',
